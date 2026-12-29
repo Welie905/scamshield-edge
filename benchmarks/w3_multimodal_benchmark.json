@@ -1,0 +1,31 @@
+{
+  "hardware_all_models_loaded": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 736.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 18.0,
+    "ram_used_gb": 13.18,
+    "ram_total_gb": 15.42,
+    "ram_percent": 85.5
+  },
+  "ocr_scam_test": {
+    "latency_ms": 1914.1,
+    "risk_score_100": 79.0,
+    "risk_level": "CRITICAL",
+    "matched_categories": [
+      "假投資／飆股帶單",
+      "高壓催促／要求保密"
+    ]
+  },
+  "ocr_benign_test": {
+    "latency_ms": 1011.33,
+    "risk_score_100": 0.0,
+    "risk_level": "LOW"
+  },
+  "audio_deepfake_3s_test": {
+    "provider": "DmlExecutionProvider",
+    "total_latency_ms": 551.47,
+    "chunk_latency_ms": 548.79,
+    "model_size_mb": 180.66
+  }
+}
