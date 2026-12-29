@@ -31,7 +31,7 @@ from backend.gpu_monitor import get_hardware_snapshot
 from backend.hardware_profile import detect_hardware_profile, profile_to_dict
 from backend.lan_qr import build_qr_png_b64, get_lan_ip
 from backend.ocr_engine import OfflineOcrEngine
-from backend.paths import APP_DIR, BENCH_DIR, FRONTEND_DIR
+from backend.paths import APP_DIR, BENCH_DIR, BUNDLE_DIR, FRONTEND_DIR
 from backend.video_engine import VideoForensicsEngine
 
 ROOT = APP_DIR
@@ -422,14 +422,21 @@ def _synth_demo_wav() -> bytes:
 
 @app.post("/api/demo/run/{preset_id}")
 def run_live_demo_preset(preset_id: str) -> dict:
+    demo_dir = BUNDLE_DIR / "assets" / "demo_samples"
     val_dir = ROOT / "tests" / "samples" / "val20"
 
     if preset_id == "prosecutor_deepfake":
-        img_path = val_dir / "fake_00_lbl0.jpg"
+        img_path = demo_dir / "fake_face.jpg" if (demo_dir / "fake_face.jpg").exists() else (val_dir / "fake_00_lbl0.jpg")
         pil_img = Image.open(img_path) if img_path.exists() else None
+        demo_auds = sorted(demo_dir.glob("fake_voice_ai.*")) if demo_dir.exists() else []
         aud_dir = ROOT / "tests" / "samples" / "audio200"
-        fake_clips = sorted(aud_dir.glob("fake_*")) if aud_dir.exists() else []
-        aud_bytes = fake_clips[0].read_bytes() if fake_clips else _synth_demo_wav()
+        fallback_auds = sorted(aud_dir.glob("fake_*")) if aud_dir.exists() else []
+        if demo_auds:
+            aud_bytes = demo_auds[0].read_bytes()
+        elif fallback_auds:
+            aud_bytes = fallback_auds[0].read_bytes()
+        else:
+            aud_bytes = _synth_demo_wav()
         with _INFERENCE_LOCK:
             result = verification_agent.investigate(
                 image=pil_img,
@@ -452,7 +459,7 @@ def run_live_demo_preset(preset_id: str) -> dict:
                 include_overlay=True,
             )
     elif preset_id == "benign_family":
-        img_path = val_dir / "real_00_lbl1.jpg"
+        img_path = demo_dir / "real_face.jpg" if (demo_dir / "real_face.jpg").exists() else (val_dir / "real_00_lbl1.jpg")
         pil_img = Image.open(img_path) if img_path.exists() else None
         with _INFERENCE_LOCK:
             result = verification_agent.investigate(
