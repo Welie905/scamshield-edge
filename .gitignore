@@ -8,6 +8,9 @@ models/*.onnx
 models/*.bin
 tests/samples/
 logs/
+build/
+dist/
+*.spec
 *.pdf
 *.docx
 .env

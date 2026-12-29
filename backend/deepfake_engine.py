@@ -21,8 +21,7 @@ import onnxruntime as ort
 from PIL import Image
 
 from backend.face_detector import YuNetFaceDetector, build_forensic_overlay_b64
-
-MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+from backend.paths import MODELS_DIR
 
 RESAMPLE_MAP = {
     0: Image.Resampling.NEAREST,

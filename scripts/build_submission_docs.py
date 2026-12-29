@@ -233,7 +233,7 @@ def build_word_spec(v1000: dict, aud200: dict, txt200: dict, github_url: str) ->
     _add_bullet(doc, "三大離線多模態鑑識引擎：", "同步支援「視訊／照片 Deepfake 偵測」、「AI 語音克隆防偽偵測」與「繁體中文 LINE／簡訊截圖 OCR 解析」，所有影音與截圖 100% 留存地端推論，零雲端上傳。")
     _add_bullet(doc, "Agentic AI 自主查證與動態派工（Plan → Act → Observe → Reflect → Verdict）：", "代理大腦依素材動態排程 7 項鑑識工具；OCR 抽出網址時自主加派拼寫仿冒（Typo-squatting）網域鑑識器，雙模型出現分歧時自動啟動保守覆核，全程輸出結構化推理軌跡。")
     _add_bullet(doc, "台灣 165 六大劇本知識庫與一鍵通報：", "精準對應假投資、假檢警、假親友 AI 變臉、解除分期與釣魚簡訊等本土劇本，直接拆解攻擊階段、推演詐騙下一步，並產出長輩三秒看懂的防禦清單與可複製 165 報案摘要。")
-    _add_bullet(doc, "商業級穩定防護與 SOC 即時監控台：", "內建執行緒安全 GPU 推論鎖、20/30 MB 檔案安全防護、隱私保護型 JSONL 稽核日誌（/api/audit/recent）、人臉異常殘差熱力圖與即時 RTX 3050 顯存監控，雙擊即可啟動零門檻使用。")
+    _add_bullet(doc, "商業級原生桌面軟體與極致易用性：", "打包為獨立 Windows 桌面軟體 ScamShieldEdge.exe（採用系統內建 Edge WebView2，無黑框、免裝 Python），啟動自動偵測顯卡或降級純 CPU 模式，支援全域 Ctrl+V 直接貼上截圖、長輩極簡／專業鑑識模式切換、歷史紀錄 CSV 匯出與隱私保護型 JSONL 稽核日誌。")
 
     # ---- SECTION 3 ----
     _add_section_heading(doc, "三、開發工具與技術（技術獨特性、差異化與 1,800 次實測驗證）")
@@ -279,10 +279,10 @@ def build_word_spec(v1000: dict, aud200: dict, txt200: dict, github_url: str) ->
         doc,
         ["項目", "實測環境與最低部署需求", "優勢與落地價值"],
         [
-            ["目標使用對象", "銀髮族家庭守護、銀行臨櫃行員與數位客服、中小企業財務／資安團隊", "雙擊啟動即用，3 秒判讀紅綠燈與三步防禦清單"],
+            ["目標使用對象", "銀髮族家庭守護、銀行臨櫃行員與數位客服、中小企業財務／資安團隊", "獨立 .exe 點兩下即開，支援 Ctrl+V 貼圖與長輩極簡模式"],
             ["硬體實測載體", "AMD 8C/16T CPU｜16 GB RAM｜NVIDIA RTX 3050 Laptop (4 GB VRAM)", "一般商務與學生筆電即可順跑，免採購昂貴伺服器"],
             ["全系統資源佔用", "視覺雙模型＋語音＋OCR＋Agent 全載入僅佔 701 MB / 4096 MB (17.1%)", "千次連續壓測顯存漂移 -10 MB，保留 > 3.3 GB 顯存"],
-            ["軟體執行環境", "Windows 10/11｜Python 3.10｜ONNX Runtime DirectML 1.23｜FastAPI", "免裝 CUDA、100% 離線運作、內建 JSONL 企業稽核日誌"],
+            ["軟體執行環境", "Windows 10/11 原生桌面軟體 (.exe / WebView2)｜ONNX DirectML / CPU 自動相容", "免裝 Python 與 CUDA、無獨顯舊筆電自動安全降級不閃退"],
         ],
         [3.0, 7.8, 7.0],
     )

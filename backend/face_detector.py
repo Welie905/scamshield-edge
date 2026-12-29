@@ -11,7 +11,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+from backend.paths import MODELS_DIR
+
 DEFAULT_YUNET_PATH = MODELS_DIR / "yunet" / "face_detection_yunet_2023mar.onnx"
 
 

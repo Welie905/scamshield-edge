@@ -13,7 +13,8 @@ import onnxruntime as ort
 import soundfile as sf
 from scipy.signal import resample_poly, welch
 
-MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+from backend.paths import MODELS_DIR
+
 DEFAULT_AUDIO_DIR = MODELS_DIR / "audio_deepfake"
 
 

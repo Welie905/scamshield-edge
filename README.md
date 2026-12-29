@@ -14,9 +14,21 @@
 | 台灣話術＋釣魚網址對決（100 真詐騙 vs 100 銀行/政府正版） | **200** | **100.0%** | — | 100% / 100% | **0.0%** | 0.25 ms | 100 則高混淆正版通知零誤報 |
 
 ## 商業級系統特性
-- **一鍵雙擊啟動**：直接雙擊 [`啟動_ScamShield.bat`](./啟動_ScamShield.bat) 即可啟動本機服務並自動開啟瀏覽器。
+- **獨立原生 Windows 桌面軟體（`ScamShieldEdge.exe`）**：採用 Windows 原生 Edge WebView2（`pywebview`）＋ PyInstaller 打包，**無黑色命令列視窗、無瀏覽器網址列、免裝 Python**，點兩下立即跳出品牌啟動畫面並自動載入離線 AI 引擎，關窗即自動釋放顯存。
+- **日常極致易用**：支援全域 **`Ctrl+V` 直接貼上截圖**、**長輩極簡模式／專業鑑識模式一鍵切換**、**本機歷史檢測紀錄與 Excel CSV 匯出**（不存原圖原音）。
+- **跨硬體自動相容**：自動偵測 NVIDIA / AMD / Intel DX12 GPU 與純 CPU 筆電，無獨立顯卡亦自動安全降級不閃退。
 - **100% 離線零隱私外洩**：視覺雙模型＋Wav2Vec2 語音＋RapidOCR＋Agentic AI 同時常駐 RTX 3050 僅佔 **701 MB / 4096 MB（17.1%）**。
 - **生產級安全防護**：內建執行緒安全 DirectML GPU 推論鎖、20/30 MB 檔案安全防護、隱私保護型 JSONL 稽核日誌（`GET /api/audit/recent`）。
+
+## 開發與打包原生 `.exe` 桌面軟體
+
+```powershell
+# 直接從原始碼啟動原生桌面視窗（無黑框、自動選埠）
+.\.venv\Scripts\python.exe desktop_app.py
+
+# 一鍵打包免安裝可攜式 Windows 桌面軟體（輸出至 dist\ScamShieldEdge\ScamShieldEdge.exe）
+.\.venv\Scripts\python.exe scripts\build_windows_exe.py
+```
 
 ## 重現全部 1,800 次壓力測試
 

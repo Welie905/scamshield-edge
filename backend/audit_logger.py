@@ -9,8 +9,9 @@ import json
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LOG_PATH = ROOT / "logs" / "audit_log.jsonl"
+from backend.paths import LOGS_DIR
+
+LOG_PATH = LOGS_DIR / "audit_log.jsonl"
 _LOCK = threading.Lock()
 
 

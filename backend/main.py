@@ -30,9 +30,9 @@ from backend.deepfake_engine import DualDeepfakeEngine
 from backend.gpu_monitor import get_hardware_snapshot
 from backend.hardware_profile import detect_hardware_profile, profile_to_dict
 from backend.ocr_engine import OfflineOcrEngine
+from backend.paths import APP_DIR, BENCH_DIR, FRONTEND_DIR
 
-ROOT = Path(__file__).resolve().parent.parent
-BENCH_DIR = ROOT / "benchmarks"
+ROOT = APP_DIR
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB
 MAX_AUDIO_BYTES = 30 * 1024 * 1024  # 30 MB
@@ -374,7 +374,6 @@ def run_live_demo_preset(preset_id: str) -> dict:
     }
 
 
-FRONTEND_DIR = ROOT / "frontend"
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
