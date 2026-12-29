@@ -449,7 +449,7 @@ def build_bonus_pdf(w2: dict, w4: dict, w6: dict, github_url: str, hf_url: str) 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--github-url", default="https://github.com/<your-username>/scamshield-edge")
+    parser.add_argument("--github-url", default="https://github.com/Welie905/scamshield-edge")
     parser.add_argument("--hf-url", default="https://huggingface.co/onnx-community")
     args = parser.parse_args()
 
