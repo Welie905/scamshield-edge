@@ -1,0 +1,41 @@
+{
+  "dataset": "Hemg/deepfake-and-real-images (1,000 Completely Held-Out Unseen Faces: offsets 1000..1499 Fake & 185000..185499 Real)",
+  "zero_shot_protocol": "100% Held-Out Blind Test of Frozen Production 3.4 KB Meta-Fusion ONNX (Zero Overlap with Training Set)",
+  "vram_start_mb": 440.0,
+  "vram_end_mb": 440.0,
+  "vram_drift_mb": 0.0,
+  "summary": {
+    "dataset_short": "視覺全新 1,000 張完全未見盲測集 (Holdout)",
+    "model_used": "ScamShield v2.1 Frozen Meta-Fusion ONNX (3.4 KB)",
+    "total": 1000,
+    "tp": 447,
+    "tn": 466,
+    "fp": 34,
+    "fn": 53,
+    "accuracy_pct": 91.3,
+    "ci95_pct": 1.75,
+    "precision_pct": 92.93,
+    "recall_pct": 89.4,
+    "fpr_pct": 6.8,
+    "f1_pct": 91.13,
+    "roc_auc": 0.9709,
+    "avg_latency_ms": 149.6,
+    "p95_latency_ms": 309.01,
+    "note_zh": "完全未參與訓練盲測，VRAM 漂移 0.0 MB（零洩漏）"
+  },
+  "cross_domain_ffpp600_note": {
+    "dataset": "FaceForensics++ Test Split (600 tight-cropped video actors)",
+    "community_forensics_cvpr25_auc": 0.712,
+    "engineering_finding_zh": "實測跨資料集壓縮偏移現象，證實需結合時序閃爍與多模態（語音＋話術）交叉驗證以防單模態網域漂移。"
+  },
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 440.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 10.7,
+    "vram_telemetry_supported": true,
+    "ram_used_gb": 12.21,
+    "ram_total_gb": 15.42,
+    "ram_percent": 79.2
+  }
+}

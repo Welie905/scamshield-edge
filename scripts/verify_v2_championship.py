@@ -107,15 +107,16 @@ def main() -> None:
             time.sleep(0.2)
 
     try:
-        print("1) Checking /api/health v2.0 + Meta-Fusion ONNX...")
+        print("1) Checking /api/health v2.1 + dynamic GPU + Meta-Fusion ONNX...")
         _, raw_h = http_get(f"{base}/api/health")
         h = json.loads(raw_h.decode("utf-8"))
-        assert h["version"] == "2.0.0", h["version"]
+        assert h["version"] == "2.1.0", h["version"]
+        assert h["hardware"]["gpu_name"] and h["hardware_profile"]["gpu_name"], h["hardware"]
         mf = h["models"]["vision"]["meta_fusion_onnx"]
         assert mf["enabled"] is True and mf["size_bytes"] > 1000, mf
-        print(f"   [OK] v2.0.0 active | Meta-Fusion ONNX={mf['size_bytes']} bytes | VRAM={h['hardware']['vram_used_mb']} MB")
+        print(f"   [OK] v2.1.0 | GPU={h['hardware']['gpu_name']} | Meta-Fusion={mf['size_bytes']} B | VRAM={h['hardware']['vram_used_mb']} MB")
 
-        print("2) Testing /api/analyze/live-frame (real-time webcam/screen endpoint)...")
+        print("2) Testing /api/analyze/live-frame (motion-blur guard + real-time speed)...")
         fake_face = ROOT / "tests" / "samples" / "val20" / "fake_00_lbl0.jpg"
         real_face = ROOT / "tests" / "samples" / "val20" / "real_00_lbl1.jpg"
         _, rf_b = http_post_file(f"{base}/api/analyze/live-frame", "file", "f.jpg", fake_face.read_bytes(), "image/jpeg")
@@ -123,9 +124,21 @@ def main() -> None:
         rf = json.loads(rf_b.decode("utf-8"))
         rr = json.loads(rr_b.decode("utf-8"))
         print(f"   [OK] Fake live-frame: prob={rf['max_fake_prob']}, faces={len(rf['faces'])}, latency={rf['latency_ms']} ms")
-        print(f"   [OK] Real live-frame: prob={rr['max_fake_prob']}, faces={len(rr['faces'])}, latency={rr['latency_ms']} ms")
+        print(f"   [OK] Real live-frame: prob={rr['max_fake_prob']}, sharp={rr['faces'][0]['sharpness']}, latency={rr['latency_ms']} ms")
         assert rf["max_fake_prob"] >= 0.70, rf
         assert rr["max_fake_prob"] <= 0.40, rr
+        assert "is_motion_blurred" in rr["faces"][0]
+
+        # Test live session summary logging
+        req_ls = urllib.request.Request(
+            f"{base}/api/audit/log-live-session",
+            data=json.dumps({"mode": "webcam", "frames_scanned": 12, "avg_risk_100": 18.4, "peak_risk_100": 24.1, "alert_triggered": False, "avg_latency_ms": 34.2}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with NO_PROXY_OPENER.open(req_ls, timeout=10) as rls:
+            assert json.loads(rls.read().decode("utf-8"))["logged"] is True
+        print("   [OK] Live Guard session summary logged to audit_log.jsonl")
 
         print("3) Testing /api/analyze/video (muxed .mp4 with AI face + real AI audio track)...")
         aud_dir = ROOT / "tests" / "samples" / "audio200"

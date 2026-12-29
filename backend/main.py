@@ -80,6 +80,15 @@ class TextAnalyzeRequest(BaseModel):
     text: str
 
 
+class LiveSessionSummaryRequest(BaseModel):
+    mode: str = "webcam"
+    frames_scanned: int = 0
+    avg_risk_100: float = 0.0
+    peak_risk_100: float = 0.0
+    alert_triggered: bool = False
+    avg_latency_ms: float = 0.0
+
+
 def _safe_open_image(raw: bytes) -> Image.Image:
     if len(raw) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image file exceeds 20 MB safety limit.")
@@ -103,7 +112,7 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "hardware_profile": profile_to_dict(hardware_profile),
         "agentic_ai": {
             "enabled": True,
@@ -233,6 +242,39 @@ async def analyze_live_frame(file: UploadFile = File(...)) -> dict:
         return vision_engine.analyze_live_frame(img)
 
 
+@app.post("/api/audit/log-live-session")
+def log_live_session(payload: LiveSessionSummaryRequest) -> dict:
+    """Record a single privacy-preserving summary row when a Live Guard session finishes."""
+    if payload.frames_scanned <= 0:
+        return {"logged": False}
+    hw = get_hardware_snapshot()
+    score = round(payload.peak_risk_100 if payload.alert_triggered else payload.avg_risk_100, 1)
+    level = "HIGH" if payload.alert_triggered else ("MEDIUM" if score >= 45.0 else "LOW")
+    mode_zh = "本機攝影機" if payload.mode == "webcam" else "視訊會議螢幕"
+    log_investigation_event(
+        source="live_guard",
+        input_label=f"即時監控:{mode_zh}（共 {payload.frames_scanned} 幀）",
+        verdict={
+            "final_risk_score_100": score,
+            "risk_level": level,
+            "attack_pattern_zh": "即時視訊防換臉監控（5 幀平滑防抖）",
+            "playbook": {
+                "playbook_id": "TW165-LIVE-GUARD" if payload.alert_triggered else "NONE",
+                "name_zh": "即時視訊疑似 AI 換臉警報" if payload.alert_triggered else "即時監控正常無異常",
+            },
+        },
+        modality_scores={
+            "vision_risk_100": score,
+            "audio_risk_100": None,
+            "text_risk_100": None,
+            "url_risk_100": None,
+        },
+        latency_ms=round(payload.avg_latency_ms, 2),
+        vram_mb=hw["vram_used_mb"],
+    )
+    return {"logged": True}
+
+
 @app.get("/api/mobile/pair")
 def get_mobile_pair_qr(request: Request) -> dict:
     """Return LAN IPv4 URL + inline base64 PNG QR code for zero-install Mobile Companion PWA."""
@@ -340,13 +382,16 @@ def get_all_benchmarks() -> dict:
 
     return {
         "v2_meta_fusion_1000": _load("v2_meta_fusion_1000.json"),
+        "v21_cross_dataset": _load("v21_cross_dataset_benchmark.json"),
         "w2_vision": _load("w2_vision_benchmark.json"),
         "w3_multimodal": _load("w3_multimodal_benchmark.json"),
         "w4_agent": _load("w4_agent_benchmark.json"),
         "stress_vision_1000": _load("stress_vision_1000.json"),
         "stress_audio_200": _load("stress_audio_200.json"),
+        "stress_audio_600": _load("stress_audio_600.json"),
         "audio_calibration_oof": _load("audio_calibration_oof.json"),
         "stress_text_agent_200": _load("stress_text_agent_200.json"),
+        "stress_text_agent_500": _load("stress_text_agent_500.json"),
     }
 
 

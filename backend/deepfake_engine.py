@@ -17,6 +17,7 @@ import json
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps
@@ -272,21 +273,30 @@ class DualDeepfakeEngine:
         }
 
     def analyze_live_frame(self, image: Image.Image) -> dict:
-        """Ultra-fast real-time frame inspection (~30-45 ms) for Live Webcam / Screen Guard."""
+        """Ultra-fast real-time frame inspection (~30-45 ms) with motion-blur protection for Live Guard."""
         t0 = time.perf_counter()
         faces = self.face_detector.detect(image)
         out_faces: list[dict] = []
         for idx, face in enumerate(faces):
             crop = face.crop
-            # Single-pass calibrated face specialist on tight crop85 for maximum live FPS + accuracy
+            # Measure facial sharpness via Laplacian variance to dampen motion-blur / funny-face spikes
+            crop_gray = cv2.cvtColor(np.asarray(crop.convert("RGB"), dtype=np.uint8), cv2.COLOR_RGB2GRAY)
+            sharpness = float(cv2.Laplacian(crop_gray, cv2.CV_32F).var())
+            is_blurred = sharpness < 38.0
+
             res = self.face_specialist.predict(_center_crop_85(crop) if min(crop.width, crop.height) >= 120 else crop)
-            fp = float(res["fake_prob"])
+            raw_fp = float(res["fake_prob"])
+            # Mild motion-blur dampening so rapid webcam movement/funny faces don't spike falsely
+            fp = raw_fp * 0.72 if (is_blurred and raw_fp < 0.88) else raw_fp
             out_faces.append(
                 {
                     "face_id": idx + 1,
                     "bbox": face.bbox,
                     "confidence": face.confidence,
+                    "raw_fake_prob": round(raw_fp, 4),
                     "fake_prob": round(fp, 4),
+                    "sharpness": round(sharpness, 1),
+                    "is_motion_blurred": is_blurred,
                     "risk_level": self._risk_level(fp),
                 }
             )

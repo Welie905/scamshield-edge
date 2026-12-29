@@ -11,7 +11,7 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">SE</div>
       <div>
-        <h1>ScamShield Edge <span class="ver-pill">v2.0</span></h1>
+        <h1>ScamShield Edge <span class="ver-pill">v2.1</span></h1>
         <p class="subtitle">離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × Agentic AI 自主查證系統</p>
       </div>
     </div>
@@ -23,12 +23,12 @@
       </div>
       <div class="tele-chip">
         <span class="tele-label">GPU 顯存 (VRAM)</span>
-        <span class="tele-value mono" id="tele-vram">-- / 4096 MB</span>
+        <span class="tele-value mono" id="tele-vram">偵測硬體中...</span>
         <div class="mini-bar"><div class="mini-fill" id="tele-vram-bar"></div></div>
       </div>
       <div class="tele-chip">
         <span class="tele-label">系統記憶體</span>
-        <span class="tele-value mono" id="tele-ram">-- / 16 GB</span>
+        <span class="tele-value mono" id="tele-ram">偵測中...</span>
       </div>
       <div class="tele-chip">
         <span class="tele-label">隱私狀態</span>
@@ -247,7 +247,7 @@
             <span class="hint">100% 本機即時</span>
           </div>
           <p class="muted" style="margin-bottom:14px;">
-            開啟本機攝影機實測，或直接擷取 LINE / Zoom / Google Meet 視訊通話視窗，系統將每秒即時於 RTX 3050 標記人臉框並偵測 AI 換臉偽造風險。
+            開啟本機攝影機實測，或直接擷取 LINE / Zoom / Google Meet 視訊通話視窗，系統將透過本機硬體即時標記人臉框，並內建 5 幀防抖平滑與動作模糊保護，有效濾除做鬼臉與畫面晃動的單幀誤報。
           </p>
           <div class="preset-buttons" style="margin-bottom:14px;">
             <button type="button" id="btn-live-webcam" class="btn-primary">開啟攝影機即時檢測 (Webcam)</button>
@@ -256,14 +256,14 @@
           </div>
 
           <div class="live-stats-grid">
-            <div class="mod-pill"><div class="mod-name">目前最高風險</div><div class="mod-val mono" id="live-cur-risk">--</div></div>
+            <div class="mod-pill"><div class="mod-name">5 幀平滑風險（防抖）</div><div class="mod-val mono" id="live-cur-risk">--</div></div>
             <div class="mod-pill"><div class="mod-name">單幀推論延遲</div><div class="mod-val mono" id="live-cur-ms">-- ms</div></div>
             <div class="mod-pill"><div class="mod-name">偵測人臉數</div><div class="mod-val mono" id="live-cur-faces">0</div></div>
             <div class="mod-pill"><div class="mod-name">已掃描幀數</div><div class="mod-val mono" id="live-frame-cnt">0</div></div>
           </div>
 
           <div id="live-alert-box" class="live-alert hidden">
-            偵測到高風險 AI 換臉偽造畫面！請立刻中止通話並改撥原有電話查證。
+            連續偵測到高風險 AI 換臉偽造畫面！請立刻中止通話並改撥原有電話查證。
           </div>
           <p class="status-line" id="live-status">尚未啟動監控。</p>
         </aside>
@@ -316,7 +316,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>1,800+ 次商業級三模態實戰壓力測試總覽（零記憶體洩漏驗證）</h2>
+          <h2>3,100+ 次跨資料集商業級實戰壓力測試總覽（95% 統計信賴區間驗證）</h2>
           <span class="hint mono" id="bench-stress-summary">載入中...</span>
         </div>
         <div id="bench-stress-table" class="table-wrap"></div>
@@ -348,7 +348,7 @@
         <button type="button" id="btn-close-qr" class="btn-ghost">關閉</button>
       </div>
       <p class="muted" style="margin-bottom:12px;">
-        免安裝任何手機 App！只要手機與這台電腦連上同一個 Wi-Fi（或熱點），掃描下方 QR Code 即可直接用手機拍照、傳 LINE 截圖或 .mp4 影片，由本機電腦 RTX 3050 執行 100% 離線 AI 鑑識。
+        免安裝任何手機 App！只要手機與這台電腦連上同一個 Wi-Fi（或熱點），掃描下方 QR Code 即可直接用手機拍照、傳 LINE 截圖或 .mp4 影片，由本機電腦的離線 AI 引擎直接鑑識，資料全程零上雲。
       </p>
       <div class="qr-box">
         <img id="qr-img" alt="手機連線 QR Code" />

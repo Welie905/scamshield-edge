@@ -18,6 +18,7 @@ from backend.gpu_monitor import get_hardware_snapshot
 @dataclass
 class HardwareProfile:
     tier: str  # GPU_DIRECTML_FP16 | GPU_LOW_RESOURCE | CPU_SAFE_FALLBACK
+    gpu_name: str
     label_zh: str
     prefer_gpu: bool
     vision_face_variant: str
@@ -29,18 +30,25 @@ class HardwareProfile:
     ram_total_gb: float
 
 
+def _short_gpu_name(raw: str) -> str:
+    s = raw.replace("NVIDIA GeForce ", "").replace(" Laptop GPU", "").replace("(TM)", "").replace("(R)", "").strip()
+    return s[:26] if s else "本機 GPU"
+
+
 def detect_hardware_profile(force_cpu: bool = False) -> HardwareProfile:
     hw = get_hardware_snapshot()
     providers = ort.get_available_providers()
     has_dml = ("DmlExecutionProvider" in providers) and (not force_cpu)
     vram_mb = float(hw.get("vram_total_mb", 0.0))
     ram_gb = float(hw.get("ram_total_gb", 0.0))
+    gpu_name = str(hw.get("gpu_name") or "本機 GPU")
+    short_gpu = _short_gpu_name(gpu_name)
 
-    # Note: Integrated AMD/Intel GPUs may report vram_total_mb=0 via nvidia-smi even though DirectML works!
     if has_dml and (vram_mb >= 3000.0 or vram_mb == 0.0) and ram_gb >= 10.0:
         return HardwareProfile(
             tier="GPU_DIRECTML_FP16",
-            label_zh="GPU 硬體加速（DirectML FP16）",
+            gpu_name=gpu_name,
+            label_zh=f"{short_gpu} · DirectML FP16",
             prefer_gpu=True,
             vision_face_variant="model_fp16.onnx",
             vision_scene_variant="model_fp16.onnx",
@@ -54,7 +62,8 @@ def detect_hardware_profile(force_cpu: bool = False) -> HardwareProfile:
     if has_dml:
         return HardwareProfile(
             tier="GPU_LOW_RESOURCE",
-            label_zh="低記憶體 GPU 省電模式（DirectML 輕量）",
+            gpu_name=gpu_name,
+            label_zh=f"{short_gpu} · 輕量省電模式",
             prefer_gpu=True,
             vision_face_variant="model_int8.onnx",
             vision_scene_variant="model_fp16.onnx",
@@ -67,9 +76,10 @@ def detect_hardware_profile(force_cpu: bool = False) -> HardwareProfile:
 
     return HardwareProfile(
         tier="CPU_SAFE_FALLBACK",
-        label_zh="通用 CPU 相容模式（無獨立顯卡自動降級）",
+        gpu_name="CPU（未啟用獨立顯卡）",
+        label_zh="通用 CPU 相容模式（無獨顯降級）",
         prefer_gpu=False,
-        vision_face_variant="model_fp16.onnx",  # engine auto-falls back to model.onnx if present & disables unsafe fusion
+        vision_face_variant="model_fp16.onnx",
         vision_scene_variant="model.onnx",
         audio_variant="model_fp16.onnx",
         cpu_safe_opt_level=True,
