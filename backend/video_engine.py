@@ -49,7 +49,8 @@ class VideoForensicsEngine:
                 "-f", "wav",
                 str(wav_path),
             ]
-            proc = subprocess.run(cmd, capture_output=True, timeout=25)
+            no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+            proc = subprocess.run(cmd, capture_output=True, creationflags=no_win, timeout=25)
             if proc.returncode == 0 and wav_path.exists() and wav_path.stat().st_size > 1024:
                 return wav_path.read_bytes()
             return None

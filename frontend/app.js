@@ -398,13 +398,13 @@ async function startLiveGuard(mode) {
           const mean = liveScoreWindow.reduce((s, x) => s + x, 0) / liveScoreWindow.length;
           smoothedProb = 0.65 * median + 0.35 * mean;
 
-          if (smoothedProb >= 0.65) {
+          if (smoothedProb >= 0.75) {
             liveConsecutiveHigh += 1;
           } else {
             liveConsecutiveHigh = Math.max(0, liveConsecutiveHigh - 1);
           }
         }
-        const confirmedFake = liveConsecutiveHigh >= 3;
+        const confirmedFake = liveConsecutiveHigh >= 4;
         if (confirmedFake) liveAlertEverTriggered = true;
 
         // Redraw fresh frame + smoothed bounding boxes
@@ -414,8 +414,8 @@ async function startLiveGuard(mode) {
         for (const f of data.faces || []) {
           const [bx, by, bw, bh] = f.bbox;
           const dispPct = (smoothedProb * 100).toFixed(1);
-          const color = confirmedFake ? "#f87171" : smoothedProb >= 0.45 ? "#fbbf24" : "#34d399";
-          const tag = confirmedFake ? "FAKE ALERT" : f.is_motion_blurred ? "BLUR GUARD" : smoothedProb >= 0.45 ? "CHECK" : "REAL";
+          const color = confirmedFake ? "#f87171" : smoothedProb >= 0.52 ? "#fbbf24" : "#34d399";
+          const tag = confirmedFake ? "FAKE ALERT" : f.is_motion_blurred ? "BLUR GUARD" : smoothedProb >= 0.52 ? "CHECK" : "REAL";
           ctx.strokeStyle = color;
           ctx.lineWidth = 3;
           ctx.strokeRect(bx * sx, by * sy, bw * sx, bh * sy);

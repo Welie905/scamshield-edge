@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import asdict, dataclass
 
 import psutil
+
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
 _CACHED_WMI_GPU_NAME: str | None = None
 _CACHED_WMI_VRAM_MB: float = 0.0
@@ -86,6 +89,8 @@ def get_hardware_snapshot() -> dict:
                 "--format=csv,noheader,nounits",
             ],
             text=True,
+            stderr=subprocess.DEVNULL,
+            creationflags=_NO_WINDOW,
             timeout=3,
         ).strip()
         first_line = out.splitlines()[0]
