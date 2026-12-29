@@ -229,9 +229,9 @@ class DualDeepfakeEngine:
         face_reports: list[dict] = []
         for idx, face in enumerate(faces):
             crop_min = min(face.crop.width, face.crop.height)
-            # If the whole image is already a tight face crop (e.g. avatar/thumbnail), evaluate full image too
+            # If the image is already a portrait/avatar face crop, avoid over-cropping away hair/chin context
             face_area_ratio = (face.bbox[2] * face.bbox[3]) / float(max(1, image.width * image.height))
-            target_crop = image if face_area_ratio >= 0.35 else face.crop
+            target_crop = image if (face_area_ratio >= 0.18 or max(image.width, image.height) <= 320) else face.crop
 
             f_spec = self.face_specialist.predict(target_crop)
             if crop_min >= 384:
