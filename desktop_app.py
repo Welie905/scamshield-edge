@@ -157,10 +157,10 @@ def main() -> None:
     server_holder: dict[str, uvicorn.Server | None] = {"server": None}
 
     window = webview.create_window(
-        title="ScamShield Edge — 離線多模態反詐騙 AI 守護軟體",
+        title="ScamShield Edge v2.0 — 離線多模態反詐騙 AI 守護軟體",
         html=SPLASH_HTML,
-        width=1360,
-        height=860,
+        width=1380,
+        height=880,
         min_size=(960, 660),
         background_color="#0b0f17",
     )
@@ -186,10 +186,10 @@ def main() -> None:
             # Import FastAPI app lazily AFTER splash screen is already visible (< 0.5s instant UX!)
             from backend.main import app as fastapi_app
 
-            update_splash(88, f"正在啟動本機安全守護服務 (127.0.0.1:{port})...")
+            update_splash(88, f"正在啟動本機與區網安全守護服務 (0.0.0.0:{port})...")
             config = uvicorn.Config(
                 fastapi_app,
-                host="127.0.0.1",
+                host="0.0.0.0",
                 port=port,
                 log_level="warning",
                 access_log=False,
@@ -200,11 +200,12 @@ def main() -> None:
             t_srv = threading.Thread(target=server.run, daemon=True)
             t_srv.start()
 
-            # Wait until /api/health responds 200
+            # Wait until /api/health responds 200 (bypass any OS HTTP proxy for 127.0.0.1)
             health_url = f"http://127.0.0.1:{port}/api/health"
+            local_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             for _ in range(120):
                 try:
-                    with urllib.request.urlopen(health_url, timeout=1.5) as r:
+                    with local_opener.open(health_url, timeout=1.5) as r:
                         if r.status == 200:
                             break
                 except Exception:

@@ -1,17 +1,17 @@
-"""ScamShield Edge — Commercial-Grade Offline Multimodal + Agentic AI FastAPI Backend (v1.0)."""
+"""ScamShield Edge — Commercial-Grade Offline Multimodal + Agentic AI FastAPI Backend (v2.0)."""
 
 from __future__ import annotations
 
 import io
 import json
+import os
 import threading
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 import soundfile as sf
-import os
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,19 +29,22 @@ from backend.audit_logger import (
 from backend.deepfake_engine import DualDeepfakeEngine
 from backend.gpu_monitor import get_hardware_snapshot
 from backend.hardware_profile import detect_hardware_profile, profile_to_dict
+from backend.lan_qr import build_qr_png_b64, get_lan_ip
 from backend.ocr_engine import OfflineOcrEngine
 from backend.paths import APP_DIR, BENCH_DIR, FRONTEND_DIR
+from backend.video_engine import VideoForensicsEngine
 
 ROOT = APP_DIR
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB
 MAX_AUDIO_BYTES = 30 * 1024 * 1024  # 30 MB
+MAX_VIDEO_BYTES = 80 * 1024 * 1024  # 80 MB
 MAX_TEXT_CHARS = 20_000
 
 app = FastAPI(
     title="ScamShield Edge API",
-    version="1.0.0",
-    description="Commercial-grade offline lightweight multimodal anti-scam & Agentic AI verification engine (RTX 3050 4GB).",
+    version="2.0.0",
+    description="Commercial-grade offline lightweight multimodal anti-scam, Meta-Fusion ONNX & Agentic AI verification engine.",
 )
 
 app.add_middleware(
@@ -51,10 +54,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Thread-safe DirectML GPU inference guard (prevents concurrent session races)
 _INFERENCE_LOCK = threading.Lock()
 
-# Automatic hardware capability profiling (NVIDIA / AMD / Intel DX12 GPU / Low-RAM / CPU-only)
 hardware_profile = detect_hardware_profile(force_cpu=os.getenv("SCAMSHIELD_FORCE_CPU", "0") == "1")
 
 vision_engine = DualDeepfakeEngine(
@@ -67,6 +68,7 @@ audio_engine = AudioDeepfakeEngine(
     prefer_gpu=hardware_profile.prefer_gpu,
 )
 ocr_engine = OfflineOcrEngine()
+video_engine = VideoForensicsEngine(vision_engine=vision_engine, audio_engine=audio_engine)
 verification_agent = ScamVerificationAgent(
     vision_engine=vision_engine,
     audio_engine=audio_engine,
@@ -101,13 +103,15 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "1.1.0",
+        "version": "2.0.0",
         "hardware_profile": profile_to_dict(hardware_profile),
         "agentic_ai": {
             "enabled": True,
             "mode": "offline_edge_autonomous_orchestrator",
             "tools": [
-                "vision_deepfake_detector",
+                "vision_deepfake_detector_meta_fusion_v2",
+                "video_av_temporal_flicker_detector",
+                "live_webcam_screen_guard",
                 "screenshot_ocr_extractor",
                 "audio_deepfake_detector",
                 "text_scam_analyzer",
@@ -132,7 +136,6 @@ async def agent_investigate(
     text: Optional[str] = Form(default=None),
     include_overlay: bool = Form(default=True),
 ) -> dict:
-    """Unified Agentic AI investigation endpoint accepting any combination of image, audio, and text."""
     pil_image = None
     if image is not None:
         raw_img = await image.read()
@@ -148,10 +151,7 @@ async def agent_investigate(
     cleaned_text = text.strip()[:MAX_TEXT_CHARS] if text and text.strip() else None
 
     if pil_image is None and audio_bytes is None and cleaned_text is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Please supply at least one input: image, audio, or text.",
-        )
+        raise HTTPException(status_code=400, detail="Please supply at least one input: image, audio, or text.")
 
     try:
         with _INFERENCE_LOCK:
@@ -180,9 +180,70 @@ async def agent_investigate(
         latency_ms=result["total_agent_latency_ms"],
         vram_mb=hw["vram_used_mb"],
     )
+    return {"investigation": result, "hardware": hw}
+
+
+@app.post("/api/analyze/video")
+async def analyze_video(
+    file: UploadFile = File(...),
+    max_frames: int = Query(default=10, ge=3, le=20),
+) -> dict:
+    """v2.0 Audio-Visual Dual-Track .mp4 Deepfake & Temporal Flicker Forensics."""
+    raw = await file.read()
+    if len(raw) > MAX_VIDEO_BYTES:
+        raise HTTPException(status_code=413, detail="Video file exceeds 80 MB safety limit.")
+    if len(raw) < 256:
+        raise HTTPException(status_code=400, detail="Video file is empty or invalid.")
+    try:
+        with _INFERENCE_LOCK:
+            va = video_engine.analyze_video_bytes(raw, filename=file.filename or "upload.mp4", max_frames=max_frames)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Video analysis failed: {exc}")
+
+    hw = get_hardware_snapshot()
+    log_investigation_event(
+        source="api_video",
+        input_label=f"影:{file.filename or 'upload.mp4'}",
+        verdict={
+            "final_risk_score_100": va["overall_risk_score_100"],
+            "risk_level": va["risk_level"],
+            "attack_pattern_zh": "影音雙軌換臉／變聲鑑識",
+            "playbook": {
+                "playbook_id": "TW165_VIDEO_AV_FORENSICS",
+                "name_zh": "AI 換臉視訊影音雙軌鑑識",
+            },
+        },
+        modality_scores={
+            "vision_risk_100": va["visual_risk_100"],
+            "audio_risk_100": va["audio_risk_100"],
+            "text_risk_100": None,
+            "url_risk_100": None,
+        },
+        latency_ms=va["total_latency_ms"],
+        vram_mb=hw["vram_used_mb"],
+    )
+    return {"video_analysis": va, "hardware": hw}
+
+
+@app.post("/api/analyze/live-frame")
+async def analyze_live_frame(file: UploadFile = File(...)) -> dict:
+    """Ultra-fast real-time single-frame Deepfake detector for Live Webcam / Screen Guard."""
+    img = _safe_open_image(await file.read())
+    with _INFERENCE_LOCK:
+        return vision_engine.analyze_live_frame(img)
+
+
+@app.get("/api/mobile/pair")
+def get_mobile_pair_qr(request: Request) -> dict:
+    """Return LAN IPv4 URL + inline base64 PNG QR code for zero-install Mobile Companion PWA."""
+    port = request.url.port or 8000
+    lan_ip = get_lan_ip()
+    mobile_url = f"http://{lan_ip}:{port}/mobile"
     return {
-        "investigation": result,
-        "hardware": hw,
+        "lan_ip": lan_ip,
+        "port": port,
+        "mobile_url": mobile_url,
+        "qr_png_b64": build_qr_png_b64(mobile_url),
     }
 
 
@@ -278,6 +339,7 @@ def get_all_benchmarks() -> dict:
         return None
 
     return {
+        "v2_meta_fusion_1000": _load("v2_meta_fusion_1000.json"),
         "w2_vision": _load("w2_vision_benchmark.json"),
         "w3_multimodal": _load("w3_multimodal_benchmark.json"),
         "w4_agent": _load("w4_agent_benchmark.json"),
@@ -315,13 +377,11 @@ def _synth_demo_wav() -> bytes:
 
 @app.post("/api/demo/run/{preset_id}")
 def run_live_demo_preset(preset_id: str) -> dict:
-    """Execute real live local inference on built-in competition demo presets."""
     val_dir = ROOT / "tests" / "samples" / "val20"
 
     if preset_id == "prosecutor_deepfake":
         img_path = val_dir / "fake_00_lbl0.jpg"
         pil_img = Image.open(img_path) if img_path.exists() else None
-        # Prefer a real AI-generated voice clip from audio200 if present
         aud_dir = ROOT / "tests" / "samples" / "audio200"
         fake_clips = sorted(aud_dir.glob("fake_*")) if aud_dir.exists() else []
         aud_bytes = fake_clips[0].read_bytes() if fake_clips else _synth_demo_wav()
@@ -362,6 +422,7 @@ def run_live_demo_preset(preset_id: str) -> dict:
     hw = get_hardware_snapshot()
     log_investigation_event(
         source=f"demo_{preset_id}",
+        input_label=f"演練:{preset_id}",
         verdict=result["verdict"],
         modality_scores=result["modality_scores"],
         latency_ms=result["total_agent_latency_ms"],
@@ -380,3 +441,7 @@ if FRONTEND_DIR.exists():
     @app.get("/")
     def serve_index() -> FileResponse:
         return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+    @app.get("/mobile")
+    def serve_mobile() -> FileResponse:
+        return FileResponse(str(FRONTEND_DIR / "mobile.html"))

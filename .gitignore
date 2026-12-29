@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 models/**/*.onnx
 models/*.onnx
+!models/scamshield_meta_fusion.onnx
 models/*.bin
 tests/samples/
 logs/

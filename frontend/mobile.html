@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>ScamShield Edge 行動守護端</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f17;
+      color: #e8eef8;
+      font-family: -apple-system, "Microsoft JhengHei", sans-serif;
+      padding: 16px 16px 40px;
+      line-height: 1.5;
+    }
+    .hdr {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 16px; padding-bottom: 12px;
+      border-bottom: 1px solid #253247;
+    }
+    .badge-se {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: #0f2942; border: 1.5px solid #38bdf8;
+      color: #34d399; font-weight: 800; display: grid; place-items: center;
+    }
+    .hdr h1 { font-size: 1.05rem; }
+    .hdr p { font-size: 0.76rem; color: #8fa1bc; }
+    .card {
+      background: #121824; border: 1px solid #253247;
+      border-radius: 12px; padding: 16px; margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: #cbd5e1; }
+    input[type="file"], textarea {
+      width: 100%; background: #182132; border: 1px solid #2c3c55;
+      color: #e8eef8; border-radius: 8px; padding: 10px; font-size: 0.92rem;
+      margin-bottom: 12px;
+    }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: #0ea5e9; color: #051320; font-size: 1rem; font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; }
+    .status { font-size: 0.84rem; color: #94a3b8; margin-top: 8px; text-align: center; }
+    .hidden { display: none; }
+    .score-box {
+      text-align: center; padding: 16px; border-radius: 10px; margin-bottom: 12px;
+    }
+    .CRITICAL, .HIGH { background: rgba(248,113,113,0.16); border: 1.5px solid #f87171; }
+    .MEDIUM { background: rgba(251,191,36,0.14); border: 1.5px solid #fbbf24; }
+    .LOW { background: rgba(52,211,153,0.14); border: 1.5px solid #34d399; }
+    .big-num { font-size: 2.3rem; font-weight: 800; }
+    .headline { font-size: 1rem; font-weight: 700; margin-top: 6px; }
+    ol { padding-left: 20px; font-size: 0.92rem; margin-top: 8px; }
+    li { margin-bottom: 6px; }
+    .sub-lbl { font-size: 0.78rem; color: #38bdf8; font-weight: 700; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="badge-se">SE</div>
+    <div>
+      <h1>ScamShield Edge 行動守護端</h1>
+      <p>區網離線連線中樞｜資料留存家裡電腦絕不上雲端</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="m-img">1. 拍照或上傳 LINE 截圖 / 人臉照片</label>
+    <input type="file" id="m-img" accept="image/*" />
+
+    <label for="m-vid">2. 或上傳可疑視訊影片 (.mp4)</label>
+    <input type="file" id="m-vid" accept="video/*" />
+
+    <label for="m-txt">3. 或貼上可疑簡訊／網址</label>
+    <textarea id="m-txt" rows="3" placeholder="貼上收到的簡訊或對話文字..."></textarea>
+
+    <button id="m-go" class="btn">立即離線 AI 鑑識</button>
+    <div id="m-status" class="status"></div>
+  </div>
+
+  <div id="m-result" class="card hidden">
+    <div id="m-score-box" class="score-box">
+      <div id="m-score" class="big-num">--</div>
+      <div id="m-headline" class="headline">--</div>
+    </div>
+    <div class="sub-lbl">立即防禦建議</div>
+    <ol id="m-steps"></ol>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("m-go").addEventListener("click", async () => {
+      const img = $("m-img").files[0];
+      const vid = $("m-vid").files[0];
+      const txt = $("m-txt").value.trim();
+      if (!img && !vid && !txt) {
+        $("m-status").textContent = "請先拍照／選截圖／選影片，或貼上文字。";
+        return;
+      }
+      $("m-go").disabled = true;
+      $("m-status").textContent = "正在由本機 AI 引擎離線鑑識中...";
+      try {
+        let data;
+        if (vid) {
+          const fd = new FormData();
+          fd.append("file", vid);
+          const r = await fetch("/api/analyze/video", { method: "POST", body: fd });
+          if (!r.ok) throw new Error("影片分析失敗");
+          const j = await r.json();
+          const va = j.video_analysis;
+          $("m-result").classList.remove("hidden");
+          $("m-score-box").className = "score-box " + va.risk_level;
+          $("m-score").textContent = `${va.overall_risk_score_100} / 100 (${va.risk_level})`;
+          $("m-headline").textContent = `影片共抽測 ${va.frames_analyzed} 幀｜視覺 ${va.visual_risk_100}｜音軌 ${va.audio_risk_100 ?? "無音軌"}`;
+          $("m-steps").innerHTML = "<li>若視訊疑似換臉，請改撥原本存好的親友電話反查。</li><li>切勿在視訊通話中直接匯款或提供驗證碼。</li>";
+        } else {
+          const fd = new FormData();
+          if (img) fd.append("image", img);
+          if (txt) fd.append("text", txt);
+          fd.append("include_overlay", "false");
+          const r = await fetch("/api/agent/investigate", { method: "POST", body: fd });
+          if (!r.ok) throw new Error("鑑識失敗");
+          data = await r.json();
+          const v = data.investigation.verdict;
+          $("m-result").classList.remove("hidden");
+          $("m-score-box").className = "score-box " + v.risk_level;
+          $("m-score").textContent = `${v.final_risk_score_100} / 100 (${v.risk_level})`;
+          $("m-headline").textContent = v.headline_zh;
+          $("m-steps").innerHTML = v.playbook.defense_steps_zh.map((s) => `<li>${s}</li>`).join("");
+        }
+        $("m-status").textContent = "鑑識完成！";
+      } catch (e) {
+        $("m-status").textContent = "發生錯誤：" + e.message;
+      } finally {
+        $("m-go").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

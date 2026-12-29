@@ -1,6 +1,11 @@
-"""Build standalone portable Windows Desktop App: dist/ScamShieldEdge/ScamShieldEdge.exe.
+"""Build standalone portable Windows Desktop App v2.0: dist/ScamShieldEdge/ScamShieldEdge.exe.
 
 Uses PyInstaller (--onedir --noconsole) + Windows native Edge WebView2 (pywebview).
+Includes:
+- Self-trained 28-dim ScamShield Forensic Meta-Fusion ONNX (~3.4 KB)
+- Dual Vision FP16 ONNX + Audio Wav2Vec2 FP16 ONNX + RapidOCR
+- Bundled imageio-ffmpeg binary for .mp4 Audio-Visual dual-track forensics
+- LAN QR-Code Mobile Companion PWA (`frontend/mobile.html`)
 End-users simply double-click ScamShieldEdge.exe — no Python, no .bat, no black CMD window!
 """
 
@@ -8,13 +13,11 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_APP = ROOT / "dist" / "ScamShieldEdge"
 
-# Only copy the lean production models (skip unused FP32/INT8 benchmark variants to keep portable build compact)
 PROD_MODEL_FILES = [
     "yunet/face_detection_yunet_2023mar.onnx",
     "deepfake_v2/config.json",
@@ -26,6 +29,8 @@ PROD_MODEL_FILES = [
     "audio_deepfake/config.json",
     "audio_deepfake/preprocessor_config.json",
     "audio_deepfake/model_fp16.onnx",
+    "scamshield_meta_fusion.onnx",
+    "scamshield_meta_fusion_config.json",
 ]
 
 
@@ -46,6 +51,8 @@ def main() -> None:
         "--collect-all", "rapidocr_onnxruntime",
         "--collect-all", "onnxruntime",
         "--collect-all", "_soundfile_data",
+        "--collect-all", "imageio_ffmpeg",
+        "--collect-all", "qrcode",
         "--collect-all", "webview",
         "--collect-submodules", "uvicorn",
         "--hidden-import", "backend.main",
@@ -55,17 +62,19 @@ def main() -> None:
         "--hidden-import", "backend.audit_logger",
         "--hidden-import", "backend.deepfake_engine",
         "--hidden-import", "backend.face_detector",
+        "--hidden-import", "backend.forensic_features",
         "--hidden-import", "backend.gpu_monitor",
         "--hidden-import", "backend.hardware_profile",
+        "--hidden-import", "backend.lan_qr",
         "--hidden-import", "backend.ocr_engine",
         "--hidden-import", "backend.paths",
+        "--hidden-import", "backend.video_engine",
         str(ROOT / "desktop_app.py"),
     ]
 
-    print("=== Building ScamShieldEdge.exe via PyInstaller ===")
+    print("=== Building ScamShieldEdge.exe v2.0 via PyInstaller ===")
     subprocess.run(cmd, cwd=str(ROOT), check=True)
 
-    # Copy lean production models & benchmark JSONs alongside ScamShieldEdge.exe for 100% offline first-run
     print("=== Copying lean offline ONNX models & benchmarks into dist/ScamShieldEdge/ ===")
     for rel in PROD_MODEL_FILES:
         src = ROOT / "models" / rel
@@ -82,9 +91,9 @@ def main() -> None:
     exe_path = DIST_APP / "ScamShieldEdge.exe"
     assert exe_path.exists(), "Build finished but ScamShieldEdge.exe not found!"
     total_mb = sum(f.stat().st_size for f in DIST_APP.rglob("*") if f.is_file()) / (1024 * 1024)
-    print(f"\n[SUCCESS] Standalone Desktop App ready!")
+    print(f"\n[SUCCESS] Standalone Desktop App v2.0 ready!")
     print(f"  Executable: {exe_path}")
-    print(f"  Total portable folder size (incl. all 3 offline AI models): {total_mb:.1f} MB")
+    print(f"  Total portable folder size (incl. offline AI models + ffmpeg): {total_mb:.1f} MB")
 
 
 if __name__ == "__main__":

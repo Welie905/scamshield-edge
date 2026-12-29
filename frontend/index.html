@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScamShield Edge — 離線輕量化多模態反詐騙 AI 守護台</title>
+  <title>ScamShield Edge v2.0 — 離線輕量化多模態反詐騙 AI 守護台</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">SE</div>
       <div>
-        <h1>ScamShield Edge</h1>
-        <p class="subtitle">離線輕量化多模態反詐騙 × Agentic AI 自主查證系統</p>
+        <h1>ScamShield Edge <span class="ver-pill">v2.0</span></h1>
+        <p class="subtitle">離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × Agentic AI 自主查證系統</p>
       </div>
     </div>
 
@@ -39,9 +39,11 @@
 
   <nav class="tabbar" role="tablist">
     <button class="tab active" data-tab="console" role="tab" aria-selected="true">即時多模態鑑識台</button>
+    <button class="tab" data-tab="live" role="tab" aria-selected="false">即時鏡頭 / 螢幕監控</button>
     <button class="tab" data-tab="history" role="tab" aria-selected="false">歷史檢測紀錄</button>
-    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">1,800 次實測數據</button>
+    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">實測數據與消融</button>
     <div class="tabbar-right">
+      <button type="button" id="btn-mobile-qr" class="btn-qr" title="手機免安裝 App 掃碼連線本機 GPU">手機掃碼行動端 (QR)</button>
       <button type="button" id="btn-mode-toggle" class="btn-mode" title="切換長輩極簡模式或專業鑑識模式">目前：專業鑑識模式（切換極簡版）</button>
     </div>
   </nav>
@@ -54,7 +56,7 @@
         <aside class="panel input-panel">
           <div class="panel-header">
             <h2>1. 輸入可疑素材</h2>
-            <span class="hint">可單獨或同時上傳多項</span>
+            <span class="hint">圖 / 音 / 影片 / 文字</span>
           </div>
 
           <div class="presets-box">
@@ -88,10 +90,18 @@
           </div>
 
           <div class="field-group">
+            <label class="section-label" for="input-video">可疑視訊影片（.mp4 / .webm 影音雙軌＋換臉閃爍鑑識）</label>
+            <div class="file-row">
+              <input type="file" id="input-video" accept=".mp4,.webm,.mov,.avi,video/*" />
+              <button type="button" class="btn-ghost hidden" id="clear-video">清除</button>
+            </div>
+          </div>
+
+          <div class="field-group">
             <label class="section-label" for="input-text">可疑簡訊 / 聊天對話 / 網址貼上</label>
             <textarea
               id="input-text"
-              rows="4"
+              rows="3"
               placeholder="例如：【監理服務網】您有一筆罰單逾期未繳，請點此驗證 http://mvdis-tw.top/pay 否則將凍結帳戶..."
             ></textarea>
           </div>
@@ -106,9 +116,51 @@
         <section class="results-col">
           <div class="panel empty-state" id="empty-state">
             <h2>等待素材輸入</h2>
-            <p>請在左側上傳可疑圖片、語音或貼上簡訊文字，或直接點擊上方「一鍵實機演練範例」，系統將於本機 RTX 3050 顯示卡執行離線多模態鑑識與 Agentic AI 自主查證。</p>
+            <p>請在左側上傳可疑圖片、語音、.mp4 視訊影片或貼上簡訊文字，或直接點擊上方「一鍵實機演練範例」，系統將於本機離線執行多模態鑑識與 Agentic AI 自主查證。</p>
           </div>
 
+          <!-- VIDEO DUAL-TRACK RESULT VIEW -->
+          <div id="video-results-view" class="hidden">
+            <div class="panel verdict-card" id="vid-verdict-card">
+              <div class="verdict-top">
+                <div class="score-ring">
+                  <div class="score-num mono" id="vid-score">0</div>
+                  <div class="score-sub">/ 100 風險</div>
+                </div>
+                <div class="verdict-meta">
+                  <div class="badge-row">
+                    <span class="risk-badge" id="vid-badge">LOW</span>
+                    <span class="pattern-tag" id="vid-filename">影片雙軌鑑識</span>
+                    <span class="latency-tag mono" id="vid-latency">-- ms</span>
+                  </div>
+                  <h2 id="vid-headline">--</h2>
+                  <p class="playbook-sub" id="vid-sub">--</p>
+                </div>
+              </div>
+              <div class="modality-strip" id="vid-modality-strip"></div>
+            </div>
+
+            <div class="grid-two">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3>最高風險關鍵幀熱力圖</h3>
+                  <span class="hint mono" id="vid-peak-tag">--</span>
+                </div>
+                <div id="vid-heatmap-wrap" class="heatmap-wrap">
+                  <p class="muted">無關鍵幀熱力圖</p>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-header">
+                  <h3>逐幀時序風險曲線（換臉閃爍偵測）</h3>
+                  <span class="hint mono" id="vid-flicker-tag">--</span>
+                </div>
+                <div id="vid-timeline" class="timeline-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STANDARD MULTIMODAL AGENT RESULT VIEW -->
           <div id="results-view" class="hidden">
             <!-- VERDICT CARD -->
             <div class="panel verdict-card" id="verdict-card">
@@ -186,13 +238,59 @@
       </div>
     </section>
 
-    <!-- TAB 2: AUDIT HISTORY -->
+    <!-- TAB 2: LIVE GUARD (WEBCAM / SCREEN MONITOR) -->
+    <section id="tab-live" class="tab-panel">
+      <div class="grid-main">
+        <aside class="panel">
+          <div class="panel-header">
+            <h2>即時視訊 / 螢幕換臉守護</h2>
+            <span class="hint">100% 本機即時</span>
+          </div>
+          <p class="muted" style="margin-bottom:14px;">
+            開啟本機攝影機實測，或直接擷取 LINE / Zoom / Google Meet 視訊通話視窗，系統將每秒即時於 RTX 3050 標記人臉框並偵測 AI 換臉偽造風險。
+          </p>
+          <div class="preset-buttons" style="margin-bottom:14px;">
+            <button type="button" id="btn-live-webcam" class="btn-primary">開啟攝影機即時檢測 (Webcam)</button>
+            <button type="button" id="btn-live-screen" class="btn-secondary" style="padding:11px;font-weight:700;">擷取視訊會議螢幕監控 (Screen)</button>
+            <button type="button" id="btn-live-stop" class="btn-ghost" disabled>停止即時監控</button>
+          </div>
+
+          <div class="live-stats-grid">
+            <div class="mod-pill"><div class="mod-name">目前最高風險</div><div class="mod-val mono" id="live-cur-risk">--</div></div>
+            <div class="mod-pill"><div class="mod-name">單幀推論延遲</div><div class="mod-val mono" id="live-cur-ms">-- ms</div></div>
+            <div class="mod-pill"><div class="mod-name">偵測人臉數</div><div class="mod-val mono" id="live-cur-faces">0</div></div>
+            <div class="mod-pill"><div class="mod-name">已掃描幀數</div><div class="mod-val mono" id="live-frame-cnt">0</div></div>
+          </div>
+
+          <div id="live-alert-box" class="live-alert hidden">
+            偵測到高風險 AI 換臉偽造畫面！請立刻中止通話並改撥原有電話查證。
+          </div>
+          <p class="status-line" id="live-status">尚未啟動監控。</p>
+        </aside>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h3>即時人臉鑑識畫面（綠框：正常｜紅框：疑似換臉）</h3>
+            <span class="hint mono" id="live-source-tag">待命</span>
+          </div>
+          <div class="live-stage">
+            <video id="live-video" autoplay playsinline muted class="hidden"></video>
+            <canvas id="live-canvas" class="live-canvas"></canvas>
+            <div id="live-placeholder" class="muted" style="padding:70px 20px;text-align:center;">
+              點擊左側「開啟攝影機」或「擷取視訊會議螢幕」開始即時防詐監控
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUDIT HISTORY -->
     <section id="tab-history" class="tab-panel">
       <div class="panel">
         <div class="panel-header">
           <div>
             <h2>本機歷史檢測紀錄（隱私保護留存）</h2>
-            <span class="hint">僅保留時間、檔名、風險分數與命中劇本於本機 logs/audit_log.jsonl，絕不保存您的原始圖片或錄音檔。</span>
+            <span class="hint">僅保留時間、檔名、風險分數與命中劇本於本機 logs/audit_log.jsonl，絕不保存您的原始圖片、影片或錄音檔。</span>
           </div>
           <div class="history-actions">
             <button type="button" id="btn-refresh-history" class="btn-secondary">重新整理</button>
@@ -206,8 +304,16 @@
       </div>
     </section>
 
-    <!-- TAB 3: BENCHMARKS -->
+    <!-- TAB 4: BENCHMARKS -->
     <section id="tab-benchmarks" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>v2.0 自研輕量 Meta-Fusion ONNX（28 維神經＋數位訊號鑑識）5-Fold 消融實驗</h2>
+          <span class="hint mono" id="bench-v2-summary">載入中...</span>
+        </div>
+        <div id="bench-v2-table" class="table-wrap"></div>
+      </div>
+
       <div class="panel">
         <div class="panel-header">
           <h2>1,800+ 次商業級三模態實戰壓力測試總覽（零記憶體洩漏驗證）</h2>
@@ -233,6 +339,23 @@
       </div>
     </section>
   </main>
+
+  <!-- MOBILE LAN QR PAIRING MODAL -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3>手機掃碼連線｜家庭離線 AI 守護中樞</h3>
+        <button type="button" id="btn-close-qr" class="btn-ghost">關閉</button>
+      </div>
+      <p class="muted" style="margin-bottom:12px;">
+        免安裝任何手機 App！只要手機與這台電腦連上同一個 Wi-Fi（或熱點），掃描下方 QR Code 即可直接用手機拍照、傳 LINE 截圖或 .mp4 影片，由本機電腦 RTX 3050 執行 100% 離線 AI 鑑識。
+      </p>
+      <div class="qr-box">
+        <img id="qr-img" alt="手機連線 QR Code" />
+      </div>
+      <div class="qr-url mono" id="qr-url">讀取區網位址中...</div>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

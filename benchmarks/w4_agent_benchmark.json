@@ -4,12 +4,12 @@
   "total": 5,
   "hardware": {
     "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
-    "vram_used_mb": 715.0,
+    "vram_used_mb": 732.0,
     "vram_total_mb": 4096.0,
-    "vram_percent": 17.5,
-    "ram_used_gb": 12.35,
+    "vram_percent": 17.9,
+    "ram_used_gb": 12.87,
     "ram_total_gb": 15.42,
-    "ram_percent": 80.1
+    "ram_percent": 83.4
   },
   "scenarios": [
     {
@@ -31,7 +31,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 1177.09
+      "latency_ms": 1182.12
     },
     {
       "scenario_id": "S2_FAKE_INVESTMENT_SCREENSHOT",
@@ -42,17 +42,18 @@
       "playbook_id": "TW165-INV-01",
       "playbook_name_zh": "假投資／名師飆股帶單詐騙",
       "attack_pattern_zh": "社交工程話術／釣魚網站詐騙",
-      "agent_steps": 7,
+      "agent_steps": 8,
       "tools_chain": [
         "agent_planner",
         "vision_deepfake_detector",
         "screenshot_ocr_extractor",
         "text_scam_analyzer",
         "domain_url_inspector",
+        "ui_screenshot_context_guard",
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 2119.92
+      "latency_ms": 2093.28
     },
     {
       "scenario_id": "S3_PHISHING_SMS_MVDIS",
@@ -71,13 +72,13 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 0.84
+      "latency_ms": 1.31
     },
     {
       "scenario_id": "S4_BENIGN_REAL_FAMILY",
       "description_zh": "正常真實人臉＋一般家庭晚餐對話（抗誤報測試）",
       "passed": true,
-      "final_risk_score_100": 10.2,
+      "final_risk_score_100": 0.6,
       "risk_level": "LOW",
       "playbook_id": "NONE",
       "playbook_name_zh": "未命中已知高風險詐騙劇本",
@@ -91,7 +92,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 378.94
+      "latency_ms": 481.31
     },
     {
       "scenario_id": "S5_OFFICIAL_TW_GOV_WHITELIST",
@@ -110,7 +111,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 0.22
+      "latency_ms": 0.38
     }
   ]
 }

@@ -1,9 +1,16 @@
-/* ScamShield Edge Console — Interactive Frontend Logic */
+/* ScamShield Edge v2.0 Console — Interactive Frontend Logic */
 
 const $ = (id) => document.getElementById(id);
 
 let selectedImageFile = null;
 let selectedAudioFile = null;
+let selectedVideoFile = null;
+
+// Live Guard state
+let liveStream = null;
+let liveTimer = null;
+let liveBusy = false;
+let liveFrameCount = 0;
 
 function updateHardwareTelemetry(hw, models) {
   if (!hw) return;
@@ -71,6 +78,63 @@ async function loadHistory() {
   }
 }
 
+function renderVideoAnalysis(data) {
+  const va = data.video_analysis;
+  updateHardwareTelemetry(data.hardware);
+
+  $("empty-state").classList.add("hidden");
+  $("results-view").classList.add("hidden");
+  $("video-results-view").classList.remove("hidden");
+
+  $("vid-verdict-card").className = `panel verdict-card level-${va.risk_level}`;
+  $("vid-score").textContent = va.overall_risk_score_100;
+  const badge = $("vid-badge");
+  badge.textContent = va.risk_level;
+  badge.className = `risk-badge ${va.risk_level}`;
+  $("vid-filename").textContent = `影片：${va.filename}（${va.duration_sec}s）`;
+  $("vid-latency").textContent = `${va.total_latency_ms} ms`;
+
+  const headline =
+    va.risk_level === "CRITICAL" || va.risk_level === "HIGH"
+      ? "高度疑似 AI 換臉或變聲偽造視訊！請立刻中止互動"
+      : va.risk_level === "MEDIUM"
+      ? "部分影格出現異常偽造特徵，建議改撥原有電話反查"
+      : "目前未偵測到明顯 AI 換臉或變聲異常";
+  $("vid-headline").textContent = headline;
+  $("vid-sub").textContent = `均勻抽測 ${va.frames_analyzed} 個關鍵影格｜${va.has_audio_track ? "已完成內嵌音軌 AI 變聲雙軌交叉驗證" : "此影片無音軌，僅執行視覺與時序閃爍鑑識"}`;
+
+  const mods = [
+    ["視覺換臉風險", `${va.visual_risk_100} / 100`],
+    ["內嵌音軌變聲", va.audio_risk_100 !== null ? `${va.audio_risk_100} / 100` : "無音軌"],
+    ["時序閃爍異常", `${(va.temporal_flicker_score * 100).toFixed(1)}%`],
+    ["抽測幀數", `${va.frames_analyzed} 幀`],
+  ];
+  $("vid-modality-strip").innerHTML = mods
+    .map(([k, v]) => `<div class="mod-pill"><div class="mod-name">${k}</div><div class="mod-val mono">${v}</div></div>`)
+    .join("");
+
+  if (va.peak_frame_overlay_png_b64) {
+    $("vid-peak-tag").textContent = `Peak Visual ${va.visual_risk_100}`;
+    $("vid-heatmap-wrap").innerHTML = `<img src="data:image/png;base64,${va.peak_frame_overlay_png_b64}" alt="最高風險關鍵幀熱力圖" />`;
+  } else {
+    $("vid-heatmap-wrap").innerHTML = `<p class="muted">無關鍵幀熱力圖</p>`;
+  }
+
+  $("vid-flicker-tag").textContent = `Flicker ${(va.temporal_flicker_score * 100).toFixed(1)}%`;
+  $("vid-timeline").innerHTML = (va.frame_timeline || [])
+    .map((f) => {
+      const pct = Math.min(100, Math.max(2, f.risk_score_100));
+      const color = f.risk_score_100 >= 60 ? "#f87171" : f.risk_score_100 >= 35 ? "#fbbf24" : "#34d399";
+      return `
+        <div class="tbar-row">
+          <span class="mono muted">${f.timestamp_sec.toFixed(1)}s</span>
+          <div class="tbar-track"><div class="tbar-fill" style="width:${pct}%;background:${color};"></div></div>
+          <span class="mono"><strong>${f.risk_score_100}</strong></span>
+        </div>`;
+    })
+    .join("");
+}
+
 function renderInvestigation(data) {
   const inv = data.investigation;
   const v = inv.verdict;
@@ -78,6 +142,7 @@ function renderInvestigation(data) {
   updateHardwareTelemetry(data.hardware);
 
   $("empty-state").classList.add("hidden");
+  $("video-results-view").classList.add("hidden");
   $("results-view").classList.remove("hidden");
 
   const card = $("verdict-card");
@@ -93,7 +158,6 @@ function renderInvestigation(data) {
   $("verdict-headline").textContent = v.headline_zh;
   $("verdict-playbook-name").textContent = `命中劇本：${v.playbook.name_zh}（${v.playbook.playbook_id}）`;
 
-  // Modality breakdown pills
   const modDefs = [
     ["影像偽造 (Vision)", mods.vision_risk_100],
     ["語音偽造 (Audio)", mods.audio_risk_100],
@@ -107,7 +171,6 @@ function renderInvestigation(data) {
     })
     .join("");
 
-  // Heatmap & faces
   const vision = inv.details.vision;
   if (vision && vision.forensic_overlay_png_b64) {
     $("vision-mode-tag").textContent = `${vision.resolution_mode} · ${vision.total_latency_ms} ms`;
@@ -121,20 +184,18 @@ function renderInvestigation(data) {
     $("face-list").innerHTML = vision.faces
       .map(
         (f) =>
-          `<div class="face-item"><span>人臉 #${f.face_id}（信心 ${(f.detection_confidence * 100).toFixed(0)}%）</span><strong class="mono">${(f.fused_fake_prob * 100).toFixed(1)}% 偽造 [${f.risk_level}]</strong></div>`
+          `<div class="face-item"><span>人臉 #${f.face_id}（信心 ${(f.detection_confidence * 100).toFixed(0)}%${f.meta_fusion_used ? " · Meta-Fusion ONNX" : ""}）</span><strong class="mono">${(f.fused_fake_prob * 100).toFixed(1)}% 偽造 [${f.risk_level}]</strong></div>`
       )
       .join("");
   } else {
     $("face-list").innerHTML = "";
   }
 
-  // Playbook
   $("playbook-id-tag").textContent = v.playbook.playbook_id;
   $("pb-stage").textContent = v.playbook.attack_stage_zh;
   $("pb-next").textContent = v.playbook.predicted_next_move_zh;
   $("pb-steps").innerHTML = v.playbook.defense_steps_zh.map((s) => `<li>${s}</li>`).join("");
 
-  // Agent Trace Timeline
   $("trace-count").textContent = `${inv.agent_trace.length} 步驟`;
   $("agent-trace").innerHTML = inv.agent_trace
     .map(
@@ -151,14 +212,32 @@ function renderInvestigation(data) {
     )
     .join("");
 
-  // 165 Copy Report
   $("report-165").textContent = v.report_165_copy_text;
 }
 
 async function runCustomInvestigation() {
   const textVal = $("input-text").value.trim();
+
+  // If a video file is selected, run Video Audio-Visual Dual-Track Forensics
+  if (selectedVideoFile) {
+    const fd = new FormData();
+    fd.append("file", selectedVideoFile);
+    setBusy(true, "正在本機離線抽幀、偵測換臉閃爍並分離音軌進行 AI 變聲雙軌鑑識...");
+    try {
+      const res = await fetch("/api/analyze/video", { method: "POST", body: fd });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderVideoAnalysis(data);
+      loadHistory();
+      setBusy(false, `影片雙軌鑑識完成（總耗時 ${data.video_analysis.total_latency_ms} ms）`);
+    } catch (err) {
+      setBusy(false, `影片鑑識失敗：${err.message}`);
+    }
+    return;
+  }
+
   if (!selectedImageFile && !selectedAudioFile && !textVal) {
-    $("run-status").textContent = "請至少上傳一張圖片、一段語音，或輸入可疑文字。";
+    $("run-status").textContent = "請至少上傳一張圖片、一段語音、一支影片，或輸入可疑文字。";
     return;
   }
 
@@ -168,7 +247,7 @@ async function runCustomInvestigation() {
   if (textVal) fd.append("text", textVal);
   fd.append("include_overlay", "true");
 
-  setBusy(true, "Agentic AI 正在本機 RTX 3050 執行多模態自主查證...");
+  setBusy(true, "Agentic AI 正在本機執行多模態自主查證...");
   try {
     const res = await fetch("/api/agent/investigate", { method: "POST", body: fd });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -201,12 +280,157 @@ function setBusy(busy, msg) {
   $("run-status").textContent = msg;
 }
 
+/* ==================== LIVE GUARD (WEBCAM / SCREEN) ==================== */
+function stopLiveGuard() {
+  if (liveTimer) {
+    clearInterval(liveTimer);
+    liveTimer = null;
+  }
+  if (liveStream) {
+    liveStream.getTracks().forEach((t) => t.stop());
+    liveStream = null;
+  }
+  liveBusy = false;
+  $("btn-live-stop").disabled = true;
+  $("live-source-tag").textContent = "已停止";
+  $("live-status").textContent = "即時監控已停止，已釋放鏡頭／螢幕串流。";
+}
+
+async function startLiveGuard(mode) {
+  stopLiveGuard();
+  try {
+    if (mode === "webcam") {
+      liveStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      $("live-source-tag").textContent = "本機攝影機監控中";
+    } else {
+      liveStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false });
+      $("live-source-tag").textContent = "視訊螢幕監控中";
+    }
+    const video = $("live-video");
+    video.srcObject = liveStream;
+    await video.play();
+    $("live-placeholder").classList.add("hidden");
+    $("btn-live-stop").disabled = false;
+    liveFrameCount = 0;
+    $("live-status").textContent = "即時本機 AI 換臉守護執行中（零雲端上傳）...";
+
+    liveStream.getVideoTracks()[0].addEventListener("ended", stopLiveGuard);
+
+    const canvas = $("live-canvas");
+    const ctx = canvas.getContext("2d");
+
+    liveTimer = setInterval(async () => {
+      if (liveBusy || !liveStream || video.videoWidth === 0) return;
+      liveBusy = true;
+      try {
+        const w = Math.min(720, video.videoWidth);
+        const h = Math.round((video.videoHeight / video.videoWidth) * w);
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(video, 0, 0, w, h);
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+        if (!blob) return;
+        const fd = new FormData();
+        fd.append("file", blob, "frame.jpg");
+        const res = await fetch("/api/analyze/live-frame", { method: "POST", body: fd });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Redraw fresh frame + bounding boxes
+        ctx.drawImage(video, 0, 0, w, h);
+        const sx = w / Math.max(1, data.image_width);
+        const sy = h / Math.max(1, data.image_height);
+        for (const f of data.faces || []) {
+          const [bx, by, bw, bh] = f.bbox;
+          const pct = (f.fake_prob * 100).toFixed(1);
+          const isHigh = f.fake_prob >= 0.55;
+          const color = isHigh ? "#f87171" : f.fake_prob >= 0.35 ? "#fbbf24" : "#34d399";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(bx * sx, by * sy, bw * sx, bh * sy);
+          ctx.fillStyle = color;
+          ctx.fillRect(bx * sx, Math.max(0, by * sy - 24), 170, 24);
+          ctx.fillStyle = "#06101b";
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          ctx.fillText(`Face #${f.face_id}: ${pct}% ${isHigh ? "FAKE" : "REAL"}`, bx * sx + 6, Math.max(16, by * sy - 7));
+        }
+
+        liveFrameCount += 1;
+        $("live-frame-cnt").textContent = liveFrameCount;
+        $("live-cur-faces").textContent = (data.faces || []).length;
+        $("live-cur-ms").textContent = `${data.latency_ms} ms`;
+        const maxPct = (data.max_fake_prob * 100).toFixed(1);
+        $("live-cur-risk").textContent = (data.faces || []).length > 0 ? `${maxPct}% (${data.risk_level})` : "未偵測到人臉";
+        $("live-alert-box").classList.toggle("hidden", data.max_fake_prob < 0.60);
+      } catch (e) {
+        // Ignore transient frame drop
+      } finally {
+        liveBusy = false;
+      }
+    }, 600);
+  } catch (err) {
+    $("live-status").textContent = `無法啟動即時擷取：${err.message}`;
+  }
+}
+
+/* ==================== MOBILE QR PAIRING MODAL ==================== */
+async function openMobileQrModal() {
+  $("qr-modal").classList.remove("hidden");
+  $("qr-url").textContent = "正在取得本機區網位址...";
+  try {
+    const res = await fetch("/api/mobile/pair");
+    const data = await res.json();
+    $("qr-img").src = `data:image/png;base64,${data.qr_png_b64}`;
+    $("qr-url").textContent = data.mobile_url;
+  } catch (err) {
+    $("qr-url").textContent = `取得 QR 失敗：${err.message}`;
+  }
+}
+
+/* ==================== BENCHMARKS ==================== */
 async function loadBenchmarks() {
   try {
     const res = await fetch("/api/benchmarks");
     const data = await res.json();
 
-    // Render 1,800+ Commercial Stress Summary Table
+    // v2.0 Meta-Fusion 5-Fold OOF Ablation Table
+    if (data.v2_meta_fusion_1000 && data.v2_meta_fusion_1000.ablations_5fold_oof) {
+      const mf = data.v2_meta_fusion_1000;
+      const meta = mf.meta_model || {};
+      $("bench-v2-summary").textContent = `自研 ONNX 僅 ${meta.onnx_size_bytes || 0} bytes · 額外顯存 0 MB · 嚴格 5-Fold 無洩漏實測`;
+      const labels = {
+        A_deepfake_v2_single_view: "A. 單一視覺模型基線 (DeepFake-v2 單視角)",
+        B_deepfake_v2_3view_tta: "B. 零額外顯存 3-View TTA (原圖＋鏡像＋中心裁切)",
+        C_signal_forensics_24d_only: "C. 純自研 24 維數位訊號鑑識（FFT/ELA/SRM/CFA）",
+        D_neural_tta_plus_cf: "D. 雙神經網路融合 (v2 3-View TTA + CVPR 2025 ViT)",
+        E_scamshield_meta_fusion_full_28d: "E. ScamShield v2.0 自研 28 維 Meta-Fusion ONNX（完整版）",
+      };
+      const rows = Object.entries(mf.ablations_5fold_oof).map(([k, m]) => {
+        const hi = k === "E_scamshield_meta_fusion_full_28d";
+        return `<tr style="${hi ? "background:rgba(52,211,153,0.10);font-weight:700;" : ""}">
+          <td>${labels[k] || k}</td>
+          <td class="mono">${m.accuracy_pct}%</td>
+          <td class="mono">${m.roc_auc}</td>
+          <td class="mono">${m.precision_pct}%</td>
+          <td class="mono">${m.recall_pct}%</td>
+          <td class="mono">${m.fpr_pct}%</td>
+          <td class="mono">${m.f1_pct}%</td>
+        </tr>`;
+      });
+      $("bench-v2-table").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>消融實驗組合（1,000 張不重複人臉 5-Fold OOF）</th><th>準確率</th><th>ROC-AUC</th>
+              <th>Precision</th><th>Recall</th><th>誤報率 (FPR)</th><th>F1 分數</th>
+            </tr>
+          </thead>
+          <tbody>${rows.join("")}</tbody>
+        </table>`;
+    }
+
+    // 1,800+ Commercial Stress Summary Table
     const stressRows = [];
     if (data.stress_vision_1000 && data.stress_vision_1000.e2e_1000_fp16) {
       const v = data.stress_vision_1000.e2e_1000_fp16;
@@ -270,7 +494,7 @@ async function loadBenchmarks() {
       ]);
     }
     if (stressRows.length > 0) {
-      $("bench-stress-summary").textContent = "總計 1,800 次實機推論（全部 RTX 3050 本機實測）";
+      $("bench-stress-summary").textContent = "總計 1,800+ 次實機推論（全部 RTX 3050 本機實測）";
       $("bench-stress-table").innerHTML = `
         <table>
           <thead>
@@ -401,9 +625,29 @@ $("clear-audio").addEventListener("click", () => {
   $("clear-audio").classList.add("hidden");
 });
 
+$("input-video").addEventListener("change", () => {
+  selectedVideoFile = $("input-video").files[0] || null;
+  $("clear-video").classList.toggle("hidden", !selectedVideoFile);
+});
+$("clear-video").addEventListener("click", () => {
+  selectedVideoFile = null;
+  $("input-video").value = "";
+  $("clear-video").classList.add("hidden");
+});
+
 $("btn-investigate").addEventListener("click", runCustomInvestigation);
 document.querySelectorAll(".btn-preset").forEach((btn) => {
   btn.addEventListener("click", () => runPreset(btn.dataset.preset));
+});
+
+$("btn-live-webcam").addEventListener("click", () => startLiveGuard("webcam"));
+$("btn-live-screen").addEventListener("click", () => startLiveGuard("screen"));
+$("btn-live-stop").addEventListener("click", stopLiveGuard);
+
+$("btn-mobile-qr").addEventListener("click", openMobileQrModal);
+$("btn-close-qr").addEventListener("click", () => $("qr-modal").classList.add("hidden"));
+$("qr-modal").addEventListener("click", (e) => {
+  if (e.target.id === "qr-modal") $("qr-modal").classList.add("hidden");
 });
 
 $("btn-copy-165").addEventListener("click", async () => {
@@ -422,7 +666,6 @@ loadBenchmarks();
 loadHistory();
 setInterval(fetchHealth, 8000);
 
-// Global Ctrl+V clipboard screenshot paste (zero save-to-disk friction!)
 window.addEventListener("paste", (e) => {
   const items = (e.clipboardData && e.clipboardData.items) || [];
   for (const item of items) {
@@ -438,7 +681,6 @@ window.addEventListener("paste", (e) => {
   }
 });
 
-// Elder Simple Mode vs Pro Forensic Mode toggle
 $("btn-mode-toggle").addEventListener("click", () => {
   const isElder = document.body.classList.toggle("elder-mode");
   $("btn-mode-toggle").textContent = isElder
