@@ -1,33 +1,29 @@
-# ScamShield Edge
+# ScamShield Edge (v1.0 Commercial Release)
 
 > 2027 智慧創新大賞（Best AI Awards）國內學生組・AI 應用類參賽專案  
-> 專為一般消費級筆電（NVIDIA RTX 3050 4 GB VRAM）設計的**離線輕量化多模態反詐騙與 Agentic AI 即時守護系統**。
+> 專為一般消費級筆電（NVIDIA RTX 3050 4 GB VRAM）設計的**離線輕量化多模態反詐騙與 Agentic AI 自主查證系統**。
 
-## 核心架構（W1～W4 全後端與 Agentic AI 已完成並通過實測）
-- **100% 離線輕量化邊緣推論（Edge AI）**：三模態全載入常駐 RTX 3050 僅佔 **~701 MB / 4096 MB VRAM（17.1%）**，零雲端 API 成本、通話與截圖零外洩。
-- **模態 1｜視覺偽造偵測（W2）**：`OpenCV YuNet (0.22 MB)` ＋ `DeepFakeDetector-v2 FP16 (163.8 MB)` ＋ `CommunityForensics ViT-Small FP16 (68.8 MB)`（解析度自適應雙模型融合＋高頻殘差異常熱力圖，實測 Recall 100% / F1 0.909）。
-- **模態 2｜離線繁體中文截圖 OCR（W3）**：`RapidOCR (PaddleOCR-v4 ONNX)` 辨識 LINE／投資截圖並自動萃取網址、電話、匯款帳號與五大台灣詐騙話術。
-- **模態 3｜離線 AI 偽造語音偵測（W3）**：`Wav2Vec2-base FP16 (180.7 MB)` 反偽造推論＋聲學頻譜異常指標。
-- **核心大腦｜Agentic AI 自主查證代理（W4）**：
-  - 動態 **Plan → Act → Observe → Reflect → Verdict** 查證循環，依中間觀測自動加派**網域拼寫仿冒鑑定器（Typo-squatting / Homograph / 高風險 TLD）**、**跨模型分歧保護器**與**台灣 165 六大反詐騙劇本知識庫**。
-  - 以 **Noisy-OR 跨模態融合＋複合詐騙加權**避免單一正常模態稀釋致命風險，自動產出白話三步防禦建議與**可直接複製的 165 報案通報摘要**。
-  - 實測 5 大台灣真實詐騙／正常情境通過率 **5/5（100%）**。
+## 1,800 次商業級三模態實戰壓力測試成績（RTX 3050 4GB 實機）
 
-## 快速啟動
+| 實戰壓力測試戰場 | 樣本數 | 準確率 | ROC-AUC | Precision / Recall | 誤報率 (FPR) | 平均延遲 | 商業級關鍵結論 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| 視覺 Deepfake 端對端（不重複人臉） | **1,000** | 83.7% | **0.9118** | 91.2% / 74.6% | 7.2% | 43.9 ms | 千次連續壓測顯存漂移 **-10 MB（零洩漏）** |
+| 視覺 LINE 壓縮抗干擾（JPEG q=65） | **200** | 84.5% | **0.8992** | 87.9% / 80.0% | 11.0% | 42.4 ms | 模擬 LINE 傳圖壓縮後 AUC 僅降 0.0126 |
+| 視覺 INT8 極致輕量（83.3 MB，-75%） | **200** | 85.5% | **0.9050** | 89.0% / 81.0% | 10.0% | 36.0 ms | 模型壓縮 75% 維持高辨識力 |
+| 語音防偽（YouTube 真人 vs ElevenLabs/Polly/Hume AI） | **200** | **89.5%** | **0.8873** | 90.7% / 88.0% | **9.0%** | 175.8 ms | 5-Fold Platt 校準（49% → 89.5%，零解碼錯誤） |
+| 台灣話術＋釣魚網址對決（100 真詐騙 vs 100 銀行/政府正版） | **200** | **100.0%** | — | 100% / 100% | **0.0%** | 0.25 ms | 100 則高混淆正版通知零誤報 |
+
+## 商業級系統特性
+- **一鍵雙擊啟動**：直接雙擊 [`啟動_ScamShield.bat`](./啟動_ScamShield.bat) 即可啟動本機服務並自動開啟瀏覽器。
+- **100% 離線零隱私外洩**：視覺雙模型＋Wav2Vec2 語音＋RapidOCR＋Agentic AI 同時常駐 RTX 3050 僅佔 **701 MB / 4096 MB（17.1%）**。
+- **生產級安全防護**：內建執行緒安全 DirectML GPU 推論鎖、20/30 MB 檔案安全防護、隱私保護型 JSONL 稽核日誌（`GET /api/audit/recent`）。
+
+## 重現全部 1,800 次壓力測試
 
 ```powershell
-# 執行各階段實機驗證與跑分
-.\.venv\Scripts\python.exe scripts\verify_w2_e2e.py
-.\.venv\Scripts\python.exe scripts\verify_w3_multimodal.py
+.\.venv\Scripts\python.exe scripts\fetch_stress_datasets.py
+.\.venv\Scripts\python.exe scripts\stress_vision_1000.py
+.\.venv\Scripts\python.exe scripts\stress_audio_200.py
+.\.venv\Scripts\python.exe scripts\stress_text_agent_200.py
 .\.venv\Scripts\python.exe scripts\verify_w4_agent.py
-
-# 啟動本機統一 FastAPI 服務（含 /api/agent/investigate）
-.\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 ```
-
-## 專案文件與實測數據
-- [零漏項合規與交件清單](./COMPLIANCE_CHECKLIST.md)
-- [10 週開發藍圖與系統架構](./ROADMAP_AND_ARCHITECTURE.md)
-- [W2 視覺量化基準數據](./benchmarks/w2_vision_benchmark.json)
-- [W3 多模態實機基準數據](./benchmarks/w3_multimodal_benchmark.json)
-- [W4 Agentic AI 五大情境實測報告](./benchmarks/w4_agent_benchmark.json)

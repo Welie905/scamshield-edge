@@ -4,12 +4,12 @@
   "total": 5,
   "hardware": {
     "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
-    "vram_used_mb": 701.0,
+    "vram_used_mb": 715.0,
     "vram_total_mb": 4096.0,
-    "vram_percent": 17.1,
-    "ram_used_gb": 13.42,
+    "vram_percent": 17.5,
+    "ram_used_gb": 12.35,
     "ram_total_gb": 15.42,
-    "ram_percent": 87.0
+    "ram_percent": 80.1
   },
   "scenarios": [
     {
@@ -31,7 +31,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 1280.0
+      "latency_ms": 1177.09
     },
     {
       "scenario_id": "S2_FAKE_INVESTMENT_SCREENSHOT",
@@ -52,7 +52,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 2170.65
+      "latency_ms": 2119.92
     },
     {
       "scenario_id": "S3_PHISHING_SMS_MVDIS",
@@ -71,13 +71,13 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 0.98
+      "latency_ms": 0.84
     },
     {
       "scenario_id": "S4_BENIGN_REAL_FAMILY",
       "description_zh": "正常真實人臉＋一般家庭晚餐對話（抗誤報測試）",
       "passed": true,
-      "final_risk_score_100": 16.7,
+      "final_risk_score_100": 10.2,
       "risk_level": "LOW",
       "playbook_id": "NONE",
       "playbook_name_zh": "未命中已知高風險詐騙劇本",
@@ -91,7 +91,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 407.59
+      "latency_ms": 378.94
     },
     {
       "scenario_id": "S5_OFFICIAL_TW_GOV_WHITELIST",
@@ -110,7 +110,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 0.25
+      "latency_ms": 0.22
     }
   ]
 }

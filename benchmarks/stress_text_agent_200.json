@@ -1,0 +1,15 @@
+{
+  "total": 200,
+  "tp": 100,
+  "tn": 100,
+  "fp": 0,
+  "fn": 0,
+  "accuracy_pct": 100.0,
+  "precision_pct": 100.0,
+  "recall_pct": 100.0,
+  "fpr_pct": 0.0,
+  "f1_pct": 100.0,
+  "avg_latency_ms": 0.247,
+  "false_positives": [],
+  "false_negatives": []
+}

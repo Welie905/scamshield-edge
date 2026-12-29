@@ -1,36 +1,40 @@
-"""ScamShield Edge — Unified Multimodal + Agentic AI FastAPI Backend (W4)."""
+"""ScamShield Edge — Commercial-Grade Offline Multimodal + Agentic AI FastAPI Backend (v1.0)."""
 
 from __future__ import annotations
 
 import io
 import json
+import threading
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
+import soundfile as sf
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 from pydantic import BaseModel
-import numpy as np
-import soundfile as sf
 
 from backend.agent_orchestrator import ScamVerificationAgent
 from backend.audio_engine import AudioDeepfakeEngine
+from backend.audit_logger import LOG_PATH as AUDIT_LOG_PATH, log_investigation_event
 from backend.deepfake_engine import DualDeepfakeEngine
 from backend.gpu_monitor import get_hardware_snapshot
 from backend.ocr_engine import OfflineOcrEngine
 
 ROOT = Path(__file__).resolve().parent.parent
-W2_BENCH_PATH = ROOT / "benchmarks" / "w2_vision_benchmark.json"
-W3_BENCH_PATH = ROOT / "benchmarks" / "w3_multimodal_benchmark.json"
-W4_BENCH_PATH = ROOT / "benchmarks" / "w4_agent_benchmark.json"
+BENCH_DIR = ROOT / "benchmarks"
+
+MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB
+MAX_AUDIO_BYTES = 30 * 1024 * 1024  # 30 MB
+MAX_TEXT_CHARS = 20_000
 
 app = FastAPI(
     title="ScamShield Edge API",
-    version="0.4.0",
-    description="Offline lightweight multimodal anti-scam & Agentic AI verification engine (RTX 3050 4GB target).",
+    version="1.0.0",
+    description="Commercial-grade offline lightweight multimodal anti-scam & Agentic AI verification engine (RTX 3050 4GB).",
 )
 
 app.add_middleware(
@@ -39,6 +43,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Thread-safe DirectML GPU inference guard (prevents concurrent session races)
+_INFERENCE_LOCK = threading.Lock()
 
 vision_engine = DualDeepfakeEngine(
     face_variant="model_fp16.onnx",
@@ -61,11 +68,30 @@ class TextAnalyzeRequest(BaseModel):
     text: str
 
 
+def _safe_open_image(raw: bytes) -> Image.Image:
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image file exceeds 20 MB safety limit.")
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img.load()
+        return img
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid or corrupted image file: {exc}")
+
+
+def _validate_audio_bytes(raw: bytes) -> bytes:
+    if len(raw) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio file exceeds 30 MB safety limit.")
+    if len(raw) < 64:
+        raise HTTPException(status_code=400, detail="Audio file is empty or truncated.")
+    return raw
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "0.4.0",
+        "version": "1.0.0",
         "agentic_ai": {
             "enabled": True,
             "mode": "offline_edge_autonomous_orchestrator",
@@ -100,15 +126,15 @@ async def agent_investigate(
     if image is not None:
         raw_img = await image.read()
         if raw_img:
-            pil_image = Image.open(io.BytesIO(raw_img))
+            pil_image = _safe_open_image(raw_img)
 
     audio_bytes = None
     if audio is not None:
         raw_aud = await audio.read()
         if raw_aud:
-            audio_bytes = raw_aud
+            audio_bytes = _validate_audio_bytes(raw_aud)
 
-    cleaned_text = text.strip() if text and text.strip() else None
+    cleaned_text = text.strip()[:MAX_TEXT_CHARS] if text and text.strip() else None
 
     if pil_image is None and audio_bytes is None and cleaned_text is None:
         raise HTTPException(
@@ -116,15 +142,28 @@ async def agent_investigate(
             detail="Please supply at least one input: image, audio, or text.",
         )
 
-    result = verification_agent.investigate(
-        image=pil_image,
-        audio_bytes=audio_bytes,
-        raw_text=cleaned_text,
-        include_overlay=include_overlay,
+    try:
+        with _INFERENCE_LOCK:
+            result = verification_agent.investigate(
+                image=pil_image,
+                audio_bytes=audio_bytes,
+                raw_text=cleaned_text,
+                include_overlay=include_overlay,
+            )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to process uploaded media: {exc}")
+
+    hw = get_hardware_snapshot()
+    log_investigation_event(
+        source="api_investigate",
+        verdict=result["verdict"],
+        modality_scores=result["modality_scores"],
+        latency_ms=result["total_agent_latency_ms"],
+        vram_mb=hw["vram_used_mb"],
     )
     return {
         "investigation": result,
-        "hardware": get_hardware_snapshot(),
+        "hardware": hw,
     }
 
 
@@ -133,9 +172,9 @@ async def analyze_vision(
     file: UploadFile = File(...),
     include_overlay: bool = Query(default=True),
 ) -> dict:
-    raw = await file.read()
-    image = Image.open(io.BytesIO(raw))
-    analysis = vision_engine.analyze_image(image, include_overlay=include_overlay)
+    image = _safe_open_image(await file.read())
+    with _INFERENCE_LOCK:
+        analysis = vision_engine.analyze_image(image, include_overlay=include_overlay)
     return {
         "filename": file.filename,
         "image_size": {"width": image.width, "height": image.height},
@@ -150,14 +189,14 @@ async def analyze_screenshot(
     include_vision: bool = Query(default=True),
     include_overlay: bool = Query(default=False),
 ) -> dict:
-    raw = await file.read()
-    image = Image.open(io.BytesIO(raw))
-    ocr_result = ocr_engine.analyze_screenshot(image)
-    vision_result = (
-        vision_engine.analyze_image(image, include_overlay=include_overlay)
-        if include_vision
-        else None
-    )
+    image = _safe_open_image(await file.read())
+    with _INFERENCE_LOCK:
+        ocr_result = ocr_engine.analyze_screenshot(image)
+        vision_result = (
+            vision_engine.analyze_image(image, include_overlay=include_overlay)
+            if include_vision
+            else None
+        )
     return {
         "filename": file.filename,
         "image_size": {"width": image.width, "height": image.height},
@@ -169,8 +208,12 @@ async def analyze_screenshot(
 
 @app.post("/api/analyze/audio")
 async def analyze_audio(file: UploadFile = File(...)) -> dict:
-    raw = await file.read()
-    analysis = audio_engine.analyze_audio_bytes(raw)
+    raw = _validate_audio_bytes(await file.read())
+    try:
+        with _INFERENCE_LOCK:
+            analysis = audio_engine.analyze_audio_bytes(raw)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Unsupported or unreadable audio format: {exc}")
     return {
         "filename": file.filename,
         "audio_analysis": analysis,
@@ -181,22 +224,36 @@ async def analyze_audio(file: UploadFile = File(...)) -> dict:
 @app.post("/api/analyze/text")
 def analyze_text(payload: TextAnalyzeRequest) -> dict:
     return {
-        "scam_analysis": ocr_engine.analyze_text_indicators(payload.text),
+        "scam_analysis": ocr_engine.analyze_text_indicators(payload.text[:MAX_TEXT_CHARS]),
     }
+
+
+@app.get("/api/audit/recent")
+def get_recent_audits(limit: int = Query(default=20, ge=1, le=100)) -> dict:
+    if not AUDIT_LOG_PATH.exists():
+        return {"events": []}
+    lines = AUDIT_LOG_PATH.read_text(encoding="utf-8").splitlines()
+    events = [json.loads(ln) for ln in lines[-limit:] if ln.strip()]
+    return {"count": len(events), "events": list(reversed(events))}
 
 
 @app.get("/api/benchmarks")
 def get_all_benchmarks() -> dict:
-    def _load(p: Path) -> dict | None:
+    def _load(name: str) -> dict | None:
+        p = BENCH_DIR / name
         if p.exists():
             with open(p, "r", encoding="utf-8") as fh:
                 return json.load(fh)
         return None
 
     return {
-        "w2_vision": _load(W2_BENCH_PATH),
-        "w3_multimodal": _load(W3_BENCH_PATH),
-        "w4_agent": _load(W4_BENCH_PATH),
+        "w2_vision": _load("w2_vision_benchmark.json"),
+        "w3_multimodal": _load("w3_multimodal_benchmark.json"),
+        "w4_agent": _load("w4_agent_benchmark.json"),
+        "stress_vision_1000": _load("stress_vision_1000.json"),
+        "stress_audio_200": _load("stress_audio_200.json"),
+        "audio_calibration_oof": _load("audio_calibration_oof.json"),
+        "stress_text_agent_200": _load("stress_text_agent_200.json"),
     }
 
 
@@ -233,12 +290,17 @@ def run_live_demo_preset(preset_id: str) -> dict:
     if preset_id == "prosecutor_deepfake":
         img_path = val_dir / "fake_00_lbl0.jpg"
         pil_img = Image.open(img_path) if img_path.exists() else None
-        result = verification_agent.investigate(
-            image=pil_img,
-            audio_bytes=_synth_demo_wav(),
-            raw_text="我是台北地檢署檢察官，你涉嫌洗錢案偵查不公開，千萬不能告訴家人，請立刻把存款轉到安全監管帳戶！",
-            include_overlay=True,
-        )
+        # Prefer a real AI-generated voice clip from audio200 if present
+        aud_dir = ROOT / "tests" / "samples" / "audio200"
+        fake_clips = sorted(aud_dir.glob("fake_*")) if aud_dir.exists() else []
+        aud_bytes = fake_clips[0].read_bytes() if fake_clips else _synth_demo_wav()
+        with _INFERENCE_LOCK:
+            result = verification_agent.investigate(
+                image=pil_img,
+                audio_bytes=aud_bytes,
+                raw_text="我是台北地檢署檢察官，你涉嫌洗錢案偵查不公開，千萬不能告訴家人，請立刻把存款轉到安全監管帳戶！",
+                include_overlay=True,
+            )
     elif preset_id == "line_investment":
         pil_img = _render_demo_screenshot([
             "陳老師飆股VIP群：今天內線消息保證獲利40%！",
@@ -246,28 +308,38 @@ def run_live_demo_preset(preset_id: str) -> dict:
             "專屬連結：http://cathaybkk-vip.xyz/deposit",
             "請轉帳至01234567890123，行員問就說裝潢！",
         ])
-        result = verification_agent.investigate(
-            image=pil_img,
-            audio_bytes=None,
-            raw_text=None,
-            include_overlay=True,
-        )
+        with _INFERENCE_LOCK:
+            result = verification_agent.investigate(
+                image=pil_img,
+                audio_bytes=None,
+                raw_text=None,
+                include_overlay=True,
+            )
     elif preset_id == "benign_family":
         img_path = val_dir / "real_00_lbl1.jpg"
         pil_img = Image.open(img_path) if img_path.exists() else None
-        result = verification_agent.investigate(
-            image=pil_img,
-            audio_bytes=None,
-            raw_text="媽我晚上七點回家吃飯喔，順便幫你買鮮奶和水果。",
-            include_overlay=True,
-        )
+        with _INFERENCE_LOCK:
+            result = verification_agent.investigate(
+                image=pil_img,
+                audio_bytes=None,
+                raw_text="媽我晚上七點回家吃飯喔，順便幫你買鮮奶和水果。",
+                include_overlay=True,
+            )
     else:
         raise HTTPException(status_code=404, detail=f"Unknown preset: {preset_id}")
 
+    hw = get_hardware_snapshot()
+    log_investigation_event(
+        source=f"demo_{preset_id}",
+        verdict=result["verdict"],
+        modality_scores=result["modality_scores"],
+        latency_ms=result["total_agent_latency_ms"],
+        vram_mb=hw["vram_used_mb"],
+    )
     return {
         "preset_id": preset_id,
         "investigation": result,
-        "hardware": get_hardware_snapshot(),
+        "hardware": hw,
     }
 
 

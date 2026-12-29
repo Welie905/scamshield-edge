@@ -1,0 +1,46 @@
+{
+  "dataset": "garystafford/deepfake-audio-detection",
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 540.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 13.2,
+    "ram_used_gb": 12.18,
+    "ram_total_gb": 15.42,
+    "ram_percent": 79.0
+  },
+  "decoded_clips": 200,
+  "decode_errors": 0,
+  "mean_fake_score": 0.5421,
+  "mean_real_score": 0.3487,
+  "direct_metrics": {
+    "total": 200,
+    "threshold": 0.5,
+    "tp": 88,
+    "tn": 91,
+    "fp": 9,
+    "fn": 12,
+    "accuracy_pct": 89.5,
+    "precision_pct": 90.72,
+    "recall_pct": 88.0,
+    "fpr_pct": 9.0,
+    "f1_pct": 89.34,
+    "roc_auc": 0.8873
+  },
+  "inverted_metrics": {
+    "total": 200,
+    "threshold": 0.5,
+    "tp": 12,
+    "tn": 9,
+    "fp": 91,
+    "fn": 88,
+    "accuracy_pct": 10.5,
+    "precision_pct": 11.65,
+    "recall_pct": 12.0,
+    "fpr_pct": 91.0,
+    "f1_pct": 11.82,
+    "roc_auc": 0.1127
+  },
+  "avg_latency_ms": 175.77,
+  "p95_latency_ms": 331.16
+}

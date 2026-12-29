@@ -1,0 +1,106 @@
+{
+  "dataset": "Hemg/deepfake-and-real-images (1,000 disjoint samples: 500 Fake + 500 Real)",
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 349.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 8.5,
+    "ram_used_gb": 12.71,
+    "ram_total_gb": 15.42,
+    "ram_percent": 82.4
+  },
+  "e2e_1000_fp16": {
+    "total": 1000,
+    "threshold": 0.5,
+    "tp": 373,
+    "tn": 464,
+    "fp": 36,
+    "fn": 127,
+    "accuracy_pct": 83.7,
+    "precision_pct": 91.2,
+    "recall_pct": 74.6,
+    "fpr_pct": 7.2,
+    "f1_pct": 82.07,
+    "roc_auc": 0.9118,
+    "avg_latency_ms": 43.89,
+    "p95_latency_ms": 64.26,
+    "p99_latency_ms": 80.54,
+    "fps": 22.8,
+    "wall_time_sec": 51.52,
+    "face_detection_rate_pct": 99.7,
+    "vram_stability": {
+      "start_mb": 502.0,
+      "end_mb": 492.0,
+      "max_mb": 503.0,
+      "drift_mb": -10.0,
+      "timeline": [
+        {
+          "step": 1,
+          "vram_mb": 502.0,
+          "ram_gb": 12.59
+        },
+        {
+          "step": 200,
+          "vram_mb": 502.0,
+          "ram_gb": 12.56
+        },
+        {
+          "step": 400,
+          "vram_mb": 502.0,
+          "ram_gb": 12.57
+        },
+        {
+          "step": 600,
+          "vram_mb": 503.0,
+          "ram_gb": 12.58
+        },
+        {
+          "step": 800,
+          "vram_mb": 503.0,
+          "ram_gb": 12.61
+        },
+        {
+          "step": 1000,
+          "vram_mb": 492.0,
+          "ram_gb": 12.71
+        }
+      ]
+    }
+  },
+  "line_jpeg_q65_200": {
+    "total": 200,
+    "threshold": 0.5,
+    "tp": 80,
+    "tn": 89,
+    "fp": 11,
+    "fn": 20,
+    "accuracy_pct": 84.5,
+    "precision_pct": 87.91,
+    "recall_pct": 80.0,
+    "fpr_pct": 11.0,
+    "f1_pct": 83.77,
+    "roc_auc": 0.8992,
+    "avg_latency_ms": 42.39,
+    "p95_latency_ms": 66.46,
+    "p99_latency_ms": 86.77,
+    "fps": 23.6
+  },
+  "int8_200": {
+    "total": 200,
+    "threshold": 0.5,
+    "tp": 81,
+    "tn": 90,
+    "fp": 10,
+    "fn": 19,
+    "accuracy_pct": 85.5,
+    "precision_pct": 89.01,
+    "recall_pct": 81.0,
+    "fpr_pct": 10.0,
+    "f1_pct": 84.82,
+    "roc_auc": 0.905,
+    "avg_latency_ms": 35.97,
+    "p95_latency_ms": 38.94,
+    "p99_latency_ms": 53.11,
+    "fps": 27.8
+  }
+}

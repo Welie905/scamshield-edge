@@ -1,0 +1,22 @@
+{
+  "dataset": "garystafford/deepfake-audio-detection",
+  "n_clips": 200,
+  "cv_folds": 5,
+  "oof_metrics": {
+    "accuracy_pct": 78.0,
+    "precision_pct": 73.33,
+    "recall_pct": 88.0,
+    "fpr_pct": 32.0,
+    "f1_pct": 80.0,
+    "roc_auc": 0.8847,
+    "tp": 88,
+    "tn": 68,
+    "fp": 32,
+    "fn": 12
+  },
+  "platt_calibration": {
+    "logit_diff_formula": "logit[0] - logit[1]",
+    "slope": 1.486761,
+    "intercept": -3.049831
+  }
+}

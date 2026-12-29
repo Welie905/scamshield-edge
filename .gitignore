@@ -7,6 +7,7 @@ models/**/*.onnx
 models/*.onnx
 models/*.bin
 tests/samples/
+logs/
 *.pdf
 *.docx
 .env
