@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+models/*.onnx
+models/*.bin
+*.pdf
+*.docx
+.env
+.DS_Store
