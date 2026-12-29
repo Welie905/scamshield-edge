@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamShield Edge — 離線輕量化多模態反詐騙 AI 守護台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">SE</div>
+      <div>
+        <h1>ScamShield Edge</h1>
+        <p class="subtitle">離線輕量化多模態反詐騙 × Agentic AI 自主查證系統</p>
+      </div>
+    </div>
+
+    <div class="telemetry-bar" id="telemetry-bar">
+      <div class="tele-chip">
+        <span class="tele-label">推論模式</span>
+        <span class="tele-value accent-emerald" id="tele-provider">連線中...</span>
+      </div>
+      <div class="tele-chip">
+        <span class="tele-label">GPU 顯存 (VRAM)</span>
+        <span class="tele-value mono" id="tele-vram">-- / 4096 MB</span>
+        <div class="mini-bar"><div class="mini-fill" id="tele-vram-bar"></div></div>
+      </div>
+      <div class="tele-chip">
+        <span class="tele-label">系統記憶體</span>
+        <span class="tele-value mono" id="tele-ram">-- / 16 GB</span>
+      </div>
+      <div class="tele-chip">
+        <span class="tele-label">隱私狀態</span>
+        <span class="tele-value accent-emerald">100% 本機離線</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" role="tablist">
+    <button class="tab active" data-tab="console" role="tab" aria-selected="true">即時多模態鑑識台</button>
+    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">RTX 3050 輕量化實測數據</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: LIVE CONSOLE -->
+    <section id="tab-console" class="tab-panel active">
+      <div class="grid-main">
+        <!-- LEFT: INPUT WORKBENCH -->
+        <aside class="panel input-panel">
+          <div class="panel-header">
+            <h2>1. 輸入可疑素材</h2>
+            <span class="hint">可單獨或同時上傳多項</span>
+          </div>
+
+          <div class="presets-box">
+            <div class="section-label">一鍵實機演練範例（真實本機推論）</div>
+            <div class="preset-buttons">
+              <button class="btn-preset danger" data-preset="prosecutor_deepfake">假檢警視訊（假臉＋語音＋話術）</button>
+              <button class="btn-preset warn" data-preset="line_investment">LINE 假投資截圖（OCR＋釣魚網址）</button>
+              <button class="btn-preset safe" data-preset="benign_family">正常家人對話（抗誤報對照）</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="section-label" for="input-image">視訊截圖 / 人臉照片 / LINE 對話截圖</label>
+            <div class="dropzone" id="image-dropzone">
+              <input type="file" id="input-image" accept="image/*" hidden />
+              <div class="dropzone-content" id="image-drop-hint">
+                <strong>點擊或拖放圖片檔案</strong>
+                <span>支援 PNG / JPG / WEBP（將同步執行 Deepfake 偵測＋繁中 OCR）</span>
+              </div>
+              <img id="image-preview" class="preview-img hidden" alt="上傳圖片預覽" />
+              <button type="button" class="btn-clear hidden" id="clear-image">清除圖片</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="section-label" for="input-audio">通話錄音 / 語音訊息（AI 變聲偵測）</label>
+            <div class="file-row">
+              <input type="file" id="input-audio" accept=".wav,.flac,.ogg,audio/*" />
+              <button type="button" class="btn-ghost hidden" id="clear-audio">清除</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="section-label" for="input-text">可疑簡訊 / 聊天對話 / 網址貼上</label>
+            <textarea
+              id="input-text"
+              rows="4"
+              placeholder="例如：【監理服務網】您有一筆罰單逾期未繳，請點此驗證 http://mvdis-tw.top/pay 否則將凍結帳戶..."
+            ></textarea>
+          </div>
+
+          <button id="btn-investigate" class="btn-primary">
+            啟動 Agentic AI 全面鑑識
+          </button>
+          <p class="status-line" id="run-status"></p>
+        </aside>
+
+        <!-- RIGHT: FORENSIC VERDICT & AGENT TRACE -->
+        <section class="results-col">
+          <div class="panel empty-state" id="empty-state">
+            <h2>等待素材輸入</h2>
+            <p>請在左側上傳可疑圖片、語音或貼上簡訊文字，或直接點擊上方「一鍵實機演練範例」，系統將於本機 RTX 3050 顯示卡執行離線多模態鑑識與 Agentic AI 自主查證。</p>
+          </div>
+
+          <div id="results-view" class="hidden">
+            <!-- VERDICT CARD -->
+            <div class="panel verdict-card" id="verdict-card">
+              <div class="verdict-top">
+                <div class="score-ring">
+                  <div class="score-num mono" id="verdict-score">0</div>
+                  <div class="score-sub">/ 100 風險</div>
+                </div>
+                <div class="verdict-meta">
+                  <div class="badge-row">
+                    <span class="risk-badge" id="verdict-badge">LOW</span>
+                    <span class="pattern-tag" id="verdict-pattern">--</span>
+                    <span class="latency-tag mono" id="verdict-latency">-- ms</span>
+                  </div>
+                  <h2 id="verdict-headline">--</h2>
+                  <p class="playbook-sub" id="verdict-playbook-name">--</p>
+                </div>
+              </div>
+
+              <div class="modality-strip" id="modality-strip"></div>
+            </div>
+
+            <!-- EVIDENCE + HEATMAP ROW -->
+            <div class="grid-two">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3>視覺異常熱力圖 &amp; 人臉鑑定</h3>
+                  <span class="hint mono" id="vision-mode-tag">--</span>
+                </div>
+                <div id="heatmap-wrap" class="heatmap-wrap">
+                  <p class="muted">本次查證未包含影像或無熱力圖資料</p>
+                </div>
+                <div id="face-list" class="face-list"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <h3>台灣 165 劇本拆解與防禦建議</h3>
+                  <span class="hint mono" id="playbook-id-tag">--</span>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">目前攻擊階段</div>
+                  <p id="pb-stage">--</p>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">推演詐騙集團下一步</div>
+                  <p id="pb-next">--</p>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">立即防禦行動清單</div>
+                  <ol id="pb-steps" class="defense-list"></ol>
+                </div>
+              </div>
+            </div>
+
+            <!-- AGENT TRACE TIMELINE -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Agentic AI 自主查證推理軌跡（Plan → Act → Observe → Reflect → Verdict）</h3>
+                <span class="hint mono" id="trace-count">0 步驟</span>
+              </div>
+              <div id="agent-trace" class="trace-list"></div>
+            </div>
+
+            <!-- 165 COPY REPORT -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3>一鍵複製 165 反詐騙報案摘要</h3>
+                <button id="btn-copy-165" class="btn-secondary">複製通報文字</button>
+              </div>
+              <pre id="report-165" class="report-box"></pre>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: BENCHMARKS -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>RTX 3050 4GB 離線輕量化實機基準（FP32 vs FP16 vs INT8）</h2>
+          <span class="hint">直接讀取本機 benchmarks/*.json 實測紀錄</span>
+        </div>
+        <div id="bench-vision-table" class="table-wrap"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Agentic AI 五大台灣真實情境驗證（通過率 100%）</h2>
+          <span class="hint mono" id="bench-w4-pass">--</span>
+        </div>
+        <div id="bench-w4-table" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
