@@ -3,8 +3,10 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+models/**/*.onnx
 models/*.onnx
 models/*.bin
+tests/samples/
 *.pdf
 *.docx
 .env

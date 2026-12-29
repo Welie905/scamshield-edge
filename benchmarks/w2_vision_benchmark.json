@@ -1,0 +1,97 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 158.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 3.9,
+    "ram_used_gb": 12.64,
+    "ram_total_gb": 15.42,
+    "ram_percent": 82.0
+  },
+  "results": [
+    {
+      "model_dir": "community_forensics",
+      "variant": "model.onnx",
+      "size_mb": 137.18,
+      "requested_gpu": false,
+      "active_provider": "CPUExecutionProvider",
+      "avg_latency_ms": 233.13,
+      "p95_latency_ms": 258.3,
+      "fps": 4.3,
+      "vram_after_mb": 109.0,
+      "vram_delta_mb": 0.0,
+      "val20_accuracy_pct": null
+    },
+    {
+      "model_dir": "community_forensics",
+      "variant": "model.onnx",
+      "size_mb": 137.18,
+      "requested_gpu": true,
+      "active_provider": "DmlExecutionProvider",
+      "avg_latency_ms": 41.96,
+      "p95_latency_ms": 46.38,
+      "fps": 23.8,
+      "vram_after_mb": 325.0,
+      "vram_delta_mb": 216.0,
+      "val20_accuracy_pct": null
+    },
+    {
+      "model_dir": "community_forensics",
+      "variant": "model_fp16.onnx",
+      "size_mb": 68.77,
+      "requested_gpu": true,
+      "active_provider": "DmlExecutionProvider",
+      "avg_latency_ms": 20.16,
+      "p95_latency_ms": 20.47,
+      "fps": 49.6,
+      "vram_after_mb": 246.0,
+      "vram_delta_mb": 97.0,
+      "val20_accuracy_pct": null
+    },
+    {
+      "model_dir": "community_forensics",
+      "variant": "model_int8.onnx",
+      "size_mb": 35.26,
+      "requested_gpu": true,
+      "active_provider": "DmlExecutionProvider",
+      "avg_latency_ms": 40.03,
+      "p95_latency_ms": 41.39,
+      "fps": 25.0,
+      "vram_after_mb": 236.0,
+      "vram_delta_mb": 81.0,
+      "val20_accuracy_pct": null
+    },
+    {
+      "model_dir": "deepfake_v2",
+      "variant": "model_fp16.onnx",
+      "requested_gpu": false,
+      "error": "[ONNXRuntimeError] : 6 : RUNTIME_EXCEPTION : Exception during initialization: E:\\_work\\1\\s\\onnxruntime\\core\\graph\\graph_utils.cc:30 onnxruntime::graph_utils::GetIndexFromName itr != node_args.end() was false. Attempting to get index by a name which does not exist:InsertedPrecisionFreeCast_/vit/encoder/layer.0/layernorm_before/Constant_output_0for node: /vit/encoder/layer.0/layernorm_before/Mul/SimplifiedLayerNormFusion/\n"
+    },
+    {
+      "model_dir": "deepfake_v2",
+      "variant": "model_fp16.onnx",
+      "size_mb": 163.84,
+      "requested_gpu": true,
+      "active_provider": "DmlExecutionProvider",
+      "avg_latency_ms": 27.69,
+      "p95_latency_ms": 34.74,
+      "fps": 36.1,
+      "vram_after_mb": 332.0,
+      "vram_delta_mb": 175.0,
+      "val20_accuracy_pct": 90.0
+    },
+    {
+      "model_dir": "deepfake_v2",
+      "variant": "model_int8.onnx",
+      "size_mb": 83.29,
+      "requested_gpu": true,
+      "active_provider": "DmlExecutionProvider",
+      "avg_latency_ms": 34.51,
+      "p95_latency_ms": 37.14,
+      "fps": 29.0,
+      "vram_after_mb": 282.0,
+      "vram_delta_mb": 124.0,
+      "val20_accuracy_pct": 90.0
+    }
+  ]
+}
