@@ -21,8 +21,53 @@ async function fetchHealth() {
     const res = await fetch("/api/health");
     const data = await res.json();
     updateHardwareTelemetry(data.hardware, data.models);
+    if (data.hardware_profile && data.hardware_profile.label_zh) {
+      $("tele-provider").textContent = data.hardware_profile.label_zh;
+    }
   } catch (err) {
     $("tele-provider").textContent = "後端未連線";
+  }
+}
+
+async function loadHistory() {
+  try {
+    const res = await fetch("/api/audit/recent?limit=100");
+    const data = await res.json();
+    const wrap = $("history-table-wrap");
+    if (!data.events || data.events.length === 0) {
+      wrap.innerHTML = `<p class="muted">目前尚無歷史檢測紀錄。完成任意一次鑑識後會自動記錄於此。</p>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>檢測時間（台北）</th><th>來源／素材</th><th>綜合風險</th><th>等級</th>
+            <th>命中劇本</th><th>影像 / 語音 / 話術 / 網址</th><th>耗時</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.events
+            .map((ev) => {
+              const dt = new Date(ev.timestamp_utc).toLocaleString("zh-TW", { hour12: false });
+              const ms = ev.modality_scores || {};
+              const fmt = (v) => (v === null || v === undefined ? "—" : v);
+              return `
+                <tr>
+                  <td class="mono">${dt}</td>
+                  <td>${ev.input_label || ev.source}</td>
+                  <td class="mono"><strong>${ev.risk_score_100}</strong></td>
+                  <td><span class="risk-badge ${ev.risk_level}">${ev.risk_level}</span></td>
+                  <td>${ev.playbook_name_zh || ev.playbook_id}</td>
+                  <td class="mono">${fmt(ms.vision_risk_100)} / ${fmt(ms.audio_risk_100)} / ${fmt(ms.text_risk_100)} / ${fmt(ms.url_risk_100)}</td>
+                  <td class="mono">${ev.latency_ms} ms</td>
+                </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>`;
+  } catch (err) {
+    $("history-table-wrap").innerHTML = `<p class="muted">讀取紀錄失敗：${err.message}</p>`;
   }
 }
 
@@ -129,6 +174,7 @@ async function runCustomInvestigation() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     renderInvestigation(data);
+    loadHistory();
     setBusy(false, `查證完成（總耗時 ${data.investigation.total_agent_latency_ms} ms）`);
   } catch (err) {
     setBusy(false, `執行失敗：${err.message}`);
@@ -142,6 +188,7 @@ async function runPreset(presetId) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     renderInvestigation(data);
+    loadHistory();
     setBusy(false, `實機演練完成（總耗時 ${data.investigation.total_agent_latency_ms} ms）`);
   } catch (err) {
     setBusy(false, `範例執行失敗：${err.message}`);
@@ -372,4 +419,36 @@ $("btn-copy-165").addEventListener("click", async () => {
 
 fetchHealth();
 loadBenchmarks();
+loadHistory();
 setInterval(fetchHealth, 8000);
+
+// Global Ctrl+V clipboard screenshot paste (zero save-to-disk friction!)
+window.addEventListener("paste", (e) => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  for (const item of items) {
+    if (item.type && item.type.startsWith("image/")) {
+      const file = item.getAsFile();
+      if (file) {
+        handleImageSelect(file);
+        $("run-status").textContent = "已從剪貼簿貼上截圖！點擊「啟動 Agentic AI 全面鑑識」即可分析。";
+        e.preventDefault();
+        break;
+      }
+    }
+  }
+});
+
+// Elder Simple Mode vs Pro Forensic Mode toggle
+$("btn-mode-toggle").addEventListener("click", () => {
+  const isElder = document.body.classList.toggle("elder-mode");
+  $("btn-mode-toggle").textContent = isElder
+    ? "目前：長輩極簡模式（切換專業版）"
+    : "目前：專業鑑識模式（切換極簡版）";
+});
+
+$("btn-refresh-history").addEventListener("click", loadHistory);
+$("btn-clear-history").addEventListener("click", async () => {
+  if (!confirm("確定要清空所有本機歷史檢測紀錄嗎？")) return;
+  await fetch("/api/audit/clear", { method: "DELETE" });
+  loadHistory();
+});

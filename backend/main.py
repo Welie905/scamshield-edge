@@ -10,18 +10,25 @@ from typing import Optional
 
 import numpy as np
 import soundfile as sf
+import os
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 from pydantic import BaseModel
 
 from backend.agent_orchestrator import ScamVerificationAgent
 from backend.audio_engine import AudioDeepfakeEngine
-from backend.audit_logger import LOG_PATH as AUDIT_LOG_PATH, log_investigation_event
+from backend.audit_logger import (
+    clear_audit_log,
+    export_audit_csv,
+    log_investigation_event,
+    read_recent_events,
+)
 from backend.deepfake_engine import DualDeepfakeEngine
 from backend.gpu_monitor import get_hardware_snapshot
+from backend.hardware_profile import detect_hardware_profile, profile_to_dict
 from backend.ocr_engine import OfflineOcrEngine
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,14 +54,17 @@ app.add_middleware(
 # Thread-safe DirectML GPU inference guard (prevents concurrent session races)
 _INFERENCE_LOCK = threading.Lock()
 
+# Automatic hardware capability profiling (NVIDIA / AMD / Intel DX12 GPU / Low-RAM / CPU-only)
+hardware_profile = detect_hardware_profile(force_cpu=os.getenv("SCAMSHIELD_FORCE_CPU", "0") == "1")
+
 vision_engine = DualDeepfakeEngine(
-    face_variant="model_fp16.onnx",
-    scene_variant="model_fp16.onnx",
-    prefer_gpu=True,
+    face_variant=hardware_profile.vision_face_variant,
+    scene_variant=hardware_profile.vision_scene_variant,
+    prefer_gpu=hardware_profile.prefer_gpu,
 )
 audio_engine = AudioDeepfakeEngine(
-    onnx_filename="model_fp16.onnx",
-    prefer_gpu=True,
+    onnx_filename=hardware_profile.audio_variant,
+    prefer_gpu=hardware_profile.prefer_gpu,
 )
 ocr_engine = OfflineOcrEngine()
 verification_agent = ScamVerificationAgent(
@@ -91,7 +101,8 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "1.0.0",
+        "version": "1.1.0",
+        "hardware_profile": profile_to_dict(hardware_profile),
         "agentic_ai": {
             "enabled": True,
             "mode": "offline_edge_autonomous_orchestrator",
@@ -154,8 +165,16 @@ async def agent_investigate(
         raise HTTPException(status_code=400, detail=f"Failed to process uploaded media: {exc}")
 
     hw = get_hardware_snapshot()
+    parts = []
+    if image and image.filename:
+        parts.append(f"圖:{image.filename}")
+    if audio and audio.filename:
+        parts.append(f"音:{audio.filename}")
+    if cleaned_text:
+        parts.append(f"文:{cleaned_text[:18]}...")
     log_investigation_event(
         source="api_investigate",
+        input_label=" / ".join(parts) or "自訂輸入",
         verdict=result["verdict"],
         modality_scores=result["modality_scores"],
         latency_ms=result["total_agent_latency_ms"],
@@ -229,12 +248,24 @@ def analyze_text(payload: TextAnalyzeRequest) -> dict:
 
 
 @app.get("/api/audit/recent")
-def get_recent_audits(limit: int = Query(default=20, ge=1, le=100)) -> dict:
-    if not AUDIT_LOG_PATH.exists():
-        return {"events": []}
-    lines = AUDIT_LOG_PATH.read_text(encoding="utf-8").splitlines()
-    events = [json.loads(ln) for ln in lines[-limit:] if ln.strip()]
-    return {"count": len(events), "events": list(reversed(events))}
+def get_recent_audits(limit: int = Query(default=50, ge=1, le=200)) -> dict:
+    events = read_recent_events(limit=limit)
+    return {"count": len(events), "events": events}
+
+
+@app.delete("/api/audit/clear")
+def clear_audits() -> dict:
+    removed = clear_audit_log()
+    return {"status": "cleared", "removed": removed}
+
+
+@app.get("/api/audit/export.csv")
+def download_audit_csv() -> PlainTextResponse:
+    return PlainTextResponse(
+        content=export_audit_csv(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=scamshield_audit_history.csv"},
+    )
 
 
 @app.get("/api/benchmarks")

@@ -39,7 +39,11 @@
 
   <nav class="tabbar" role="tablist">
     <button class="tab active" data-tab="console" role="tab" aria-selected="true">即時多模態鑑識台</button>
-    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">RTX 3050 輕量化實測數據</button>
+    <button class="tab" data-tab="history" role="tab" aria-selected="false">歷史檢測紀錄</button>
+    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">1,800 次實測數據</button>
+    <div class="tabbar-right">
+      <button type="button" id="btn-mode-toggle" class="btn-mode" title="切換長輩極簡模式或專業鑑識模式">目前：專業鑑識模式（切換極簡版）</button>
+    </div>
   </nav>
 
   <main class="container">
@@ -67,8 +71,8 @@
             <div class="dropzone" id="image-dropzone">
               <input type="file" id="input-image" accept="image/*" hidden />
               <div class="dropzone-content" id="image-drop-hint">
-                <strong>點擊或拖放圖片檔案</strong>
-                <span>支援 PNG / JPG / WEBP（將同步執行 Deepfake 偵測＋繁中 OCR）</span>
+                <strong>點擊、拖放，或直接按 Ctrl+V 貼上截圖</strong>
+                <span>支援 PNG / JPG / WEBP（Win+Shift+S 截圖後直接 Ctrl+V 免存檔！）</span>
               </div>
               <img id="image-preview" class="preview-img hidden" alt="上傳圖片預覽" />
               <button type="button" class="btn-clear hidden" id="clear-image">清除圖片</button>
@@ -161,7 +165,7 @@
             </div>
 
             <!-- AGENT TRACE TIMELINE -->
-            <div class="panel">
+            <div class="panel pro-only">
               <div class="panel-header">
                 <h3>Agentic AI 自主查證推理軌跡（Plan → Act → Observe → Reflect → Verdict）</h3>
                 <span class="hint mono" id="trace-count">0 步驟</span>
@@ -182,7 +186,27 @@
       </div>
     </section>
 
-    <!-- TAB 2: BENCHMARKS -->
+    <!-- TAB 2: AUDIT HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>本機歷史檢測紀錄（隱私保護留存）</h2>
+            <span class="hint">僅保留時間、檔名、風險分數與命中劇本於本機 logs/audit_log.jsonl，絕不保存您的原始圖片或錄音檔。</span>
+          </div>
+          <div class="history-actions">
+            <button type="button" id="btn-refresh-history" class="btn-secondary">重新整理</button>
+            <a href="/api/audit/export.csv" class="btn-secondary" style="text-decoration:none;">匯出 Excel CSV</a>
+            <button type="button" id="btn-clear-history" class="btn-ghost">清空紀錄</button>
+          </div>
+        </div>
+        <div id="history-table-wrap" class="table-wrap">
+          <p class="muted">載入中...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARKS -->
     <section id="tab-benchmarks" class="tab-panel">
       <div class="panel">
         <div class="panel-header">

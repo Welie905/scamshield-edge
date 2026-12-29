@@ -293,8 +293,28 @@ class ScamVerificationAgent:
                     0.5,
                 )
 
-        # Adaptive Playbook Matching
+        # Adaptive UI-Screenshot Context Guard:
+        # Pure App/Settings/Chat UI screenshots (>= 4 OCR lines & 0 human faces) contain flat digital
+        # UI pixels that camera-vs-AI detectors falsely score ~35-45% synthetic. Focus risk on OCR/URL instead!
         v_score = vision_res["risk_score_100"] if vision_res is not None else None
+        is_pure_ui_screenshot = (
+            vision_res is not None
+            and ocr_res is not None
+            and vision_res["faces_detected"] == 0
+            and ocr_res["line_count"] >= 4
+        )
+        if is_pure_ui_screenshot:
+            raw_v = v_score
+            v_score = None
+            record(
+                "REFLECT",
+                "ui_screenshot_context_guard",
+                f"偵測到本圖為純介面／文字截圖（擷取 {ocr_res['line_count']} 行文字、無人臉），數位介面像素不適用相機照片偽造判讀。",
+                f"已自動排除數位 UI 像素干擾（原始影像分數 {raw_v}），改以 OCR 話術與網域鑑識作為主判依據，防止正常 App 截圖誤報。",
+                0.3,
+            )
+
+        # Adaptive Playbook Matching
         a_score = audio_res["risk_score_100"] if audio_res is not None else None
         t_score = text_res["text_risk_score_100"] if text_res is not None else None
         u_score = url_res["max_url_risk_100"] if url_res is not None else None

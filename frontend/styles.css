@@ -124,10 +124,46 @@ body {
 
 .tabbar {
   display: flex;
+  align-items: center;
   gap: 4px;
   padding: 0 24px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+
+.tabbar-right {
+  margin-left: auto;
+}
+
+.btn-mode {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+body.elder-mode .pro-only,
+body.elder-mode .telemetry-bar {
+  display: none !important;
+}
+
+body.elder-mode .verdict-meta h2 {
+  font-size: 1.35rem;
+}
+
+body.elder-mode .defense-list {
+  font-size: 1.05rem;
+  line-height: 1.7;
 }
 
 .tab {

@@ -73,8 +73,22 @@ class OnnxForensicClassifier:
             providers = ["CPUExecutionProvider"]
 
         opts = ort.SessionOptions()
-        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self.session = ort.InferenceSession(str(self.model_path), sess_options=opts, providers=providers)
+        # Use ORT_ENABLE_BASIC on CPU to prevent SimplifiedLayerNormFusion crash on FP16/quantized ViT exports
+        if providers[0] == "CPUExecutionProvider":
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        else:
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+
+        # Automatic graceful fallback to FP32 or CPU-safe execution if a quantized/FP16 graph fails on older hardware
+        try:
+            self.session = ort.InferenceSession(str(self.model_path), sess_options=opts, providers=providers)
+        except Exception:
+            fallback_fp32 = model_dir / "model.onnx"
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+            target_path = fallback_fp32 if fallback_fp32.exists() else self.model_path
+            self.model_path = target_path
+            self.file_size_mb = round(self.model_path.stat().st_size / (1024 * 1024), 2)
+            self.session = ort.InferenceSession(str(self.model_path), sess_options=opts, providers=["CPUExecutionProvider"])
         self.active_provider = self.session.get_providers()[0]
 
         inp = self.session.get_inputs()[0]
