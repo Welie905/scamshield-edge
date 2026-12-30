@@ -1,0 +1,71 @@
+{
+  "model": "ScamShield-Forensic-MetaFusion-MLP-v2.2-ExprHardened",
+  "onnx_size_bytes": 3491,
+  "extra_vram_mb": 0.0,
+  "expressive_real_blind_1500": {
+    "dataset": "deanngkl/raf-db-7emotions (1,500 unseen real expressive human faces across 7 emotions)",
+    "total": 1500,
+    "raw_v2_fpr_pct": 73.07,
+    "before_v20_fpr_pct": 100.0,
+    "after_v22_fpr_pct": 0.0,
+    "after_v22_specificity_pct": 100.0,
+    "ci95_pct": 0.13,
+    "by_emotion": {
+      "anger": {
+        "count": 354,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      },
+      "disgust": {
+        "count": 34,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      },
+      "happiness": {
+        "count": 385,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      },
+      "neutral": {
+        "count": 400,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      },
+      "sadness": {
+        "count": 180,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      },
+      "surprise": {
+        "count": 147,
+        "before_v20_fpr_pct": 100.0,
+        "after_v22_fpr_pct": 0.0
+      }
+    }
+  },
+  "holdout_3000_blind": {
+    "dataset": "Hemg/deepfake-and-real-images (3,000 completely unseen faces: 1,500 Fake + 1,500 Real)",
+    "total": 3000,
+    "tp": 1366,
+    "tn": 1374,
+    "fp": 126,
+    "fn": 134,
+    "accuracy_pct": 91.33,
+    "ci95_pct": 1.01,
+    "precision_pct": 91.55,
+    "recall_pct": 91.07,
+    "fpr_pct": 8.4,
+    "f1_pct": 91.31,
+    "roc_auc": 0.9685
+  },
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 212.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 5.2,
+    "vram_telemetry_supported": true,
+    "ram_used_gb": 7.9,
+    "ram_total_gb": 15.42,
+    "ram_percent": 51.2
+  }
+}

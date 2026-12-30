@@ -1,0 +1,32 @@
+{
+  "line_jpeg_q65_500": {
+    "total": 500,
+    "tp": 178,
+    "tn": 242,
+    "fp": 8,
+    "fn": 72,
+    "accuracy_pct": 84.0,
+    "ci95_pct": 3.21,
+    "precision_pct": 95.7,
+    "recall_pct": 71.2,
+    "fpr_pct": 3.2,
+    "f1_pct": 81.65,
+    "roc_auc": 0.9641,
+    "avg_latency_ms": 144.52
+  },
+  "int8_500": {
+    "total": 500,
+    "tp": 205,
+    "tn": 237,
+    "fp": 13,
+    "fn": 45,
+    "accuracy_pct": 88.4,
+    "ci95_pct": 2.81,
+    "precision_pct": 94.04,
+    "recall_pct": 82.0,
+    "fpr_pct": 5.2,
+    "f1_pct": 87.61,
+    "roc_auc": 0.9543,
+    "avg_latency_ms": 35.56
+  }
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScamShield Edge v2.0 — 離線輕量化多模態反詐騙 AI 守護台</title>
+  <title>ScamShield Edge v2.2 — 離線輕量化多模態反詐騙 AI 守護台</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">SE</div>
       <div>
-        <h1>ScamShield Edge <span class="ver-pill">v2.1</span></h1>
+        <h1>ScamShield Edge <span class="ver-pill">v2.2</span></h1>
         <p class="subtitle">離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × Agentic AI 自主查證系統</p>
       </div>
     </div>
@@ -132,6 +132,7 @@
                     <span class="risk-badge" id="vid-badge">LOW</span>
                     <span class="pattern-tag" id="vid-filename">影片雙軌鑑識</span>
                     <span class="latency-tag mono" id="vid-latency">-- ms</span>
+                    <button type="button" id="btn-reset-video" class="btn-ghost" style="margin-left:auto;">清除本次結果</button>
                   </div>
                   <h2 id="vid-headline">--</h2>
                   <p class="playbook-sub" id="vid-sub">--</p>
@@ -174,6 +175,7 @@
                     <span class="risk-badge" id="verdict-badge">LOW</span>
                     <span class="pattern-tag" id="verdict-pattern">--</span>
                     <span class="latency-tag mono" id="verdict-latency">-- ms</span>
+                    <button type="button" id="btn-reset-console" class="btn-ghost" style="margin-left:auto;">清除本次結果</button>
                   </div>
                   <h2 id="verdict-headline">--</h2>
                   <p class="playbook-sub" id="verdict-playbook-name">--</p>
@@ -316,7 +318,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>3,100+ 次跨資料集商業級實戰壓力測試總覽（95% 統計信賴區間驗證）</h2>
+          <h2>10,300+ 筆跨領域商業級實戰壓力測試總覽（含真人表情抗誤報與 95% 信賴區間）</h2>
           <span class="hint mono" id="bench-stress-summary">載入中...</span>
         </div>
         <div id="bench-stress-table" class="table-wrap"></div>

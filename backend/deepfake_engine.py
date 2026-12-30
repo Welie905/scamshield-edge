@@ -273,20 +273,23 @@ class DualDeepfakeEngine:
         }
 
     def analyze_live_frame(self, image: Image.Image) -> dict:
-        """Ultra-fast real-time frame inspection (~30-45 ms) with motion-blur protection for Live Guard."""
+        """Real-time frame inspection (~70-100 ms) using Expression-Hardened Meta-Fusion ONNX + motion-blur guard."""
         t0 = time.perf_counter()
         faces = self.face_detector.detect(image)
         out_faces: list[dict] = []
         for idx, face in enumerate(faces):
             crop = face.crop
-            # Measure facial sharpness via Laplacian variance to dampen motion-blur / funny-face spikes
             crop_gray = cv2.cvtColor(np.asarray(crop.convert("RGB"), dtype=np.uint8), cv2.COLOR_RGB2GRAY)
             sharpness = float(cv2.Laplacian(crop_gray, cv2.CV_32F).var())
             is_blurred = sharpness < 38.0
 
-            res = self.face_specialist.predict(_center_crop_85(crop) if min(crop.width, crop.height) >= 120 else crop)
-            raw_fp = float(res["fake_prob"])
-            # Mild motion-blur dampening so rapid webcam movement/funny faces don't spike falsely
+            if self.meta_fusion_session is not None:
+                mf = self.predict_face_meta(crop)
+                raw_fp = float(mf["meta_fake_prob"])
+            else:
+                res = self.face_specialist.predict(_center_crop_85(crop) if min(crop.width, crop.height) >= 120 else crop)
+                raw_fp = float(res["fake_prob"])
+
             fp = raw_fp * 0.72 if (is_blurred and raw_fp < 0.88) else raw_fp
             out_faces.append(
                 {
@@ -297,6 +300,7 @@ class DualDeepfakeEngine:
                     "fake_prob": round(fp, 4),
                     "sharpness": round(sharpness, 1),
                     "is_motion_blurred": is_blurred,
+                    "meta_fusion_used": self.meta_fusion_session is not None,
                     "risk_level": self._risk_level(fp),
                 }
             )

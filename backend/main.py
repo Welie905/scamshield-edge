@@ -112,7 +112,7 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "hardware_profile": profile_to_dict(hardware_profile),
         "agentic_ai": {
             "enabled": True,
@@ -382,6 +382,10 @@ def get_all_benchmarks() -> dict:
 
     return {
         "v2_meta_fusion_1000": _load("v2_meta_fusion_1000.json"),
+        "v22_expr_and_holdout3000": _load("v22_expr_and_holdout3000.json"),
+        "stress_robustness_1000": _load("stress_robustness_1000.json"),
+        "stress_audio_1200": _load("stress_audio_1200.json"),
+        "stress_text_agent_1500": _load("stress_text_agent_1500.json"),
         "v21_cross_dataset": _load("v21_cross_dataset_benchmark.json"),
         "w2_vision": _load("w2_vision_benchmark.json"),
         "w3_multimodal": _load("w3_multimodal_benchmark.json"),

@@ -1,4 +1,4 @@
-"""v2.1 Championship Chart Generator: 300-DPI Traditional Chinese charts backed by 3,500+ real inferences + 95% CI."""
+"""v2.2 Championship Chart Generator: 300-DPI Traditional Chinese charts backed by 10,300 real multi-domain inferences."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def make_chart_1_quantization(w2: dict) -> Path:
         ax.grid(axis="y", linestyle="--", alpha=0.35)
         ax.tick_params(axis="x", labelsize=8.5)
 
-    fig.suptitle("ScamShield Edge v2.1 — RTX 3050 4GB 離線輕量化實測對比（CommunityForensics ViT-Small）", fontsize=12.0, fontweight="bold", y=1.02)
+    fig.suptitle("ScamShield Edge v2.2 — RTX 3050 4GB 離線輕量化實測對比（CommunityForensics ViT-Small）", fontsize=12.0, fontweight="bold", y=1.02)
     plt.tight_layout()
     out = OUT_DIR / "chart_1_quantization_tradeoff.png"
     fig.savefig(out, dpi=300, bbox_inches="tight")
@@ -73,90 +73,73 @@ def make_chart_1_quantization(w2: dict) -> Path:
     return out
 
 
-def make_chart_2_meta_ablation_and_3500(mf: dict, holdout: dict, v1000: dict, aud600: dict, txt500: dict) -> Path:
-    ab = mf["ablations_5fold_oof"]
-    hd = holdout["summary"]
-    line = v1000["line_jpeg_q65_200"]
-    aud = aud600["direct_metrics"]
-    e_full = ab["E_scamshield_meta_fusion_full_28d"]
+def make_chart_2_10k_and_expr(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict) -> Path:
+    h3 = v22["holdout_3000_blind"]
+    ex = v22["expressive_real_blind_1500"]
+    l5 = rob1k["line_jpeg_q65_500"]
+    i5 = rob1k["int8_500"]
+    aud = aud1200["direct_metrics"]
 
     fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.5), dpi=300)
     fig.patch.set_facecolor(BG)
 
-    # Left: Monotonic 5-Fold OOF Ablation + 1,000 Unseen Holdout Proof
-    ab_labels = [
-        "純24維訊號\n(無神經網路)",
-        "單模型基線\n(v2單視角)",
-        "+零顯存\n3-View TTA",
-        "v2.0 Meta\n(5-Fold 1k)",
-        "全新盲測\n(Holdout 1k)",
-    ]
-    aucs = [
-        ab["C_signal_forensics_24d_only"]["roc_auc"],
-        ab["A_deepfake_v2_single_view"]["roc_auc"],
-        ab["B_deepfake_v2_3view_tta"]["roc_auc"],
-        e_full["roc_auc"],
-        hd["roc_auc"],
-    ]
-    accs = [
-        ab["C_signal_forensics_24d_only"]["accuracy_pct"] / 100.0,
-        ab["A_deepfake_v2_single_view"]["accuracy_pct"] / 100.0,
-        ab["B_deepfake_v2_3view_tta"]["accuracy_pct"] / 100.0,
-        e_full["accuracy_pct"] / 100.0,
-        hd["accuracy_pct"] / 100.0,
-    ]
-    x0 = np.arange(len(ab_labels))
+    # Left: Expressive Real Face Hardening (Before vs After on 1,500 Unseen RAF-DB Expressive Real Faces)
+    em_keys = ["anger", "disgust", "happiness", "neutral", "sadness", "surprise"]
+    em_zh = ["生氣\n(354)", "厭惡\n(34)", "大笑\n(385)", "自然\n(400)", "悲傷\n(180)", "驚訝\n(147)"]
+    before_fpr = [ex["by_emotion"][k]["before_v20_fpr_pct"] for k in em_keys]
+    after_fpr = [ex["by_emotion"][k]["after_v22_fpr_pct"] for k in em_keys]
+    x0 = np.arange(len(em_keys))
     w0 = 0.35
-    b_auc = axes[0].bar(x0 - w0 / 2, aucs, width=w0, label="ROC-AUC (無洩漏實測)", color=BLUE)
-    b_acc = axes[0].bar(x0 + w0 / 2, accs, width=w0, label="準確率 (Accuracy)", color=TEAL)
-    for b in b_auc:
+    b_bef = axes[0].bar(x0 - w0 / 2, before_fpr, width=w0, label="強化前（未見真人表情誤報率 %）", color="#ef4444")
+    b_aft = axes[0].bar(x0 + w0 / 2, after_fpr, width=w0, label="v2.2 表情強化後誤報率 (% ↓越低越好)", color=TEAL)
+    for b in b_bef:
         h = b.get_height()
-        axes[0].text(b.get_x() + b.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
-    for b in b_acc:
+        axes[0].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.0f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    for b in b_aft:
         h = b.get_height()
-        axes[0].text(b.get_x() + b.get_width() / 2, h + 0.012, f"{h*100:.1f}%", ha="center", va="bottom", fontsize=7.3, fontweight="bold")
+        axes[0].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=TEAL)
 
     axes[0].set_xticks(x0)
-    axes[0].set_xticklabels(ab_labels, fontsize=7.9)
-    axes[0].set_ylim(0.55, 1.08)
-    axes[0].set_ylabel("分數 (0–1.0)", color=MUTED)
+    axes[0].set_xticklabels(em_zh, fontsize=8.2)
+    axes[0].set_ylim(0, 118)
+    axes[0].set_ylabel("誤報率 FPR (%) ↓", color=MUTED)
     axes[0].set_title(
-        f"自研 3.4 KB Meta-Fusion ONNX 消融與全新千張盲測\n(2,000 張不重複人臉：Holdout 達 {hd['accuracy_pct']}% / AUC {hd['roc_auc']})",
-        fontsize=10.1,
+        f"1,500 張全新真人七大表情抗誤報實測（RAF-DB 盲測）\n(原始模型誤報 {ex['raw_v2_fpr_pct']}% → v2.2 降至 {ex['after_v22_fpr_pct']}%)",
+        fontsize=10.2,
         fontweight="bold",
         pad=10,
     )
-    axes[0].legend(loc="lower right", fontsize=8.0, framealpha=0.95)
+    axes[0].legend(loc="center right", fontsize=8.0, framealpha=0.95)
     axes[0].spines["top"].set_visible(False)
     axes[0].spines["right"].set_visible(False)
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
 
-    # Right: 3,500+ Core Multi-Modal Commercial Stress Tests (with 95% CI!)
+    # Right: 10,300 Multi-Domain Commercial Stress Benchmark Overview
     cats = [
-        "視覺 5-Fold\n(1,000張)",
-        "視覺全新盲測\n(1,000張)",
-        "LINE壓縮q65\n(200張)",
-        "語音防偽\n(600段真/AI)",
-        "台灣話術網址\n(500則對決)",
+        "視覺盲測\n(3,000張)",
+        "真人表情通過\n(1,500張)",
+        "LINE壓縮/INT8\n(1,000張)",
+        "語音AUC\n(1,200段)",
+        "台灣話術網址\n(1,500則)",
     ]
-    accs2 = [
-        e_full["accuracy_pct"],
-        hd["accuracy_pct"],
-        line["accuracy_pct"],
-        aud["accuracy_pct"],
-        txt500["accuracy_pct"],
+    primary = [
+        h3["accuracy_pct"],
+        ex["after_v22_specificity_pct"],
+        i5["accuracy_pct"],
+        round(aud["roc_auc"] * 100.0, 1),
+        txt1500["accuracy_pct"],
     ]
-    f1s2 = [
-        e_full["f1_pct"],
-        hd["f1_pct"],
-        line["f1_pct"],
-        aud["f1_pct"],
-        txt500["f1_pct"],
+    auc_bar = [
+        round(h3["roc_auc"] * 100.0, 1),
+        ex["after_v22_specificity_pct"],
+        round(l5["roc_auc"] * 100.0, 1),
+        aud["recall_pct"],
+        txt1500["f1_pct"],
     ]
     x = np.arange(len(cats))
     w = 0.34
-    b1 = axes[1].bar(x - w / 2, accs2, width=w, label="準確率 (Accuracy %)", color=BLUE)
-    b2 = axes[1].bar(x + w / 2, f1s2, width=w, label="F1 分數 (%)", color=TEAL)
+    b1 = axes[1].bar(x - w / 2, primary, width=w, label="準確率 / 特異度 / AUC (%)", color=BLUE)
+    b2 = axes[1].bar(x + w / 2, auc_bar, width=w, label="ROC-AUC / 召回率 / F1 (%)", color=TEAL)
     for idx_b, bars in enumerate((b1, b2)):
         offset = -0.05 if idx_b == 0 else 0.05
         for b in bars:
@@ -167,7 +150,7 @@ def make_chart_2_meta_ablation_and_3500(mf: dict, holdout: dict, v1000: dict, au
     axes[1].set_xticklabels(cats, fontsize=8.0)
     axes[1].set_ylim(0, 114)
     axes[1].set_ylabel("百分比 (%)", color=MUTED)
-    axes[1].set_title("3,500+ 次大規模商業級實戰壓力測試總覽（含 95% 信賴區間）", fontsize=10.4, fontweight="bold", pad=10)
+    axes[1].set_title("10,300 筆跨領域商業級實戰壓測總覽（附 95% 信賴區間）", fontsize=10.4, fontweight="bold", pad=10)
     axes[1].legend(loc="lower right", fontsize=8.0, framealpha=0.95)
     axes[1].spines["top"].set_visible(False)
     axes[1].spines["right"].set_visible(False)
@@ -180,7 +163,7 @@ def make_chart_2_meta_ablation_and_3500(mf: dict, holdout: dict, v1000: dict, au
     return out
 
 
-def make_chart_3_vram_and_ablation(w4: dict, holdout: dict, aud600: dict, txt500: dict) -> Path:
+def make_chart_3_vram_and_ablation(w4: dict, v22: dict, aud1200: dict, txt1500: dict) -> Path:
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.3), dpi=300)
     fig.patch.set_facecolor(BG)
 
@@ -189,38 +172,40 @@ def make_chart_3_vram_and_ablation(w4: dict, holdout: dict, aud600: dict, txt500
     free = max(0.0, total - used)
     axes[0].pie(
         [used, free],
-        labels=[f"ScamShield v2.1 全系統\n{used:.0f} MB ({used/total*100:.1f}%)", f"剩餘可用顯存\n{free:.0f} MB ({free/total*100:.1f}%)"],
+        labels=[f"ScamShield v2.2 全系統\n{used:.0f} MB ({used/total*100:.1f}%)", f"剩餘可用顯存\n{free:.0f} MB ({free/total*100:.1f}%)"],
         colors=[BLUE, "#e2e8f0"],
         startangle=140,
         wedgeprops={"width": 0.42, "edgecolor": "white", "linewidth": 2},
         textprops={"fontsize": 9.3, "fontweight": "bold"},
     )
-    axes[0].text(0, 0, "RTX 3050\n4 GB VRAM\n\n千次盲測\n0.0 MB 漂移", ha="center", va="center", fontsize=9.2, fontweight="bold", color=TEXT)
+    axes[0].text(0, 0, "RTX 3050\n4 GB VRAM\n\n萬筆實測\n0.0 MB 洩漏", ha="center", va="center", fontsize=9.2, fontweight="bold", color=TEXT)
     axes[0].set_title("三模態＋Meta-Fusion＋Agent 顯存極致輕量化", fontsize=10.8, fontweight="bold", pad=10)
 
-    hd = holdout["summary"]
-    mods = ["視覺 Deepfake\n(全新千張盲測 Holdout)", "語音防偽 ROC-AUC\n(600段真人vs AI)", "台灣話術與網址\n(500則高混淆對決)"]
-    before = [10.0, 49.0, 76.0]
+    h3 = v22["holdout_3000_blind"]
+    ex = v22["expressive_real_blind_1500"]
+    mods = ["視覺盲測\n(3,000 張)", "真人表情通過率\n(1,500 張)", "語音防偽 AUC\n(1,200 段)", "台灣話術網址\n(1,500 則)"]
+    before = [10.0, round(100.0 - ex["raw_v2_fpr_pct"], 1), 49.0, 76.0]
     after = [
-        hd["accuracy_pct"],
-        round(aud600["direct_metrics"]["roc_auc"] * 100.0, 1),
-        txt500["accuracy_pct"],
+        h3["accuracy_pct"],
+        ex["after_v22_specificity_pct"],
+        round(aud1200["direct_metrics"]["roc_auc"] * 100.0, 1),
+        txt1500["accuracy_pct"],
     ]
     x = np.arange(len(mods))
-    w = 0.32
+    w = 0.34
     b1 = axes[1].bar(x - w / 2, before, width=w, label="上游預設模型／初版基線 (%)", color=SLATE)
-    b2 = axes[1].bar(x + w / 2, after, width=w, label="v2.1 校準＋自研 Meta-Fusion (%)", color=TEAL)
+    b2 = axes[1].bar(x + w / 2, after, width=w, label="v2.2 表情強化＋自研 Meta-Fusion (%)", color=TEAL)
     for bars in (b1, b2):
         for b in bars:
             h = b.get_height()
-            axes[1].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+            axes[1].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
 
     axes[1].set_xticks(x)
-    axes[1].set_xticklabels(mods, fontsize=8.4)
+    axes[1].set_xticklabels(mods, fontsize=8.2)
     axes[1].set_ylim(0, 114)
     axes[1].set_ylabel("實測指標 (%)", color=MUTED)
-    axes[1].set_title("大規模實戰品管消融：校準與自研融合前後躍升", fontsize=10.8, fontweight="bold", pad=10)
-    axes[1].legend(loc="upper left", fontsize=8.2, framealpha=0.95)
+    axes[1].set_title("萬筆實戰品管消融：校準與表情抗誤報強化前後對比", fontsize=10.5, fontweight="bold", pad=10)
+    axes[1].legend(loc="upper left", fontsize=8.0, framealpha=0.95)
     axes[1].spines["top"].set_visible(False)
     axes[1].spines["right"].set_visible(False)
     axes[1].grid(axis="y", linestyle="--", alpha=0.35)
@@ -235,16 +220,15 @@ def make_chart_3_vram_and_ablation(w4: dict, holdout: dict, aud600: dict, txt500
 def main() -> None:
     w2 = json.loads((BENCH_DIR / "w2_vision_benchmark.json").read_text(encoding="utf-8"))
     w4 = json.loads((BENCH_DIR / "w4_agent_benchmark.json").read_text(encoding="utf-8"))
-    mf = json.loads((BENCH_DIR / "v2_meta_fusion_1000.json").read_text(encoding="utf-8"))
-    holdout = json.loads((BENCH_DIR / "v21_cross_dataset_benchmark.json").read_text(encoding="utf-8"))
-    v1000 = json.loads((BENCH_DIR / "stress_vision_1000.json").read_text(encoding="utf-8"))
-    aud600 = json.loads((BENCH_DIR / "stress_audio_600.json").read_text(encoding="utf-8"))
-    txt500 = json.loads((BENCH_DIR / "stress_text_agent_500.json").read_text(encoding="utf-8"))
+    v22 = json.loads((BENCH_DIR / "v22_expr_and_holdout3000.json").read_text(encoding="utf-8"))
+    rob1k = json.loads((BENCH_DIR / "stress_robustness_1000.json").read_text(encoding="utf-8"))
+    aud1200 = json.loads((BENCH_DIR / "stress_audio_1200.json").read_text(encoding="utf-8"))
+    txt1500 = json.loads((BENCH_DIR / "stress_text_agent_1500.json").read_text(encoding="utf-8"))
 
     p1 = make_chart_1_quantization(w2)
-    p2 = make_chart_2_meta_ablation_and_3500(mf, holdout, v1000, aud600, txt500)
-    p3 = make_chart_3_vram_and_ablation(w4, holdout, aud600, txt500)
-    print("Generated v2.1 championship charts:")
+    p2 = make_chart_2_10k_and_expr(v22, rob1k, aud1200, txt1500)
+    p3 = make_chart_3_vram_and_ablation(w4, v22, aud1200, txt1500)
+    print("Generated v2.2 10,300-sample championship charts:")
     for p in (p1, p2, p3):
         print(" ", p)
 
