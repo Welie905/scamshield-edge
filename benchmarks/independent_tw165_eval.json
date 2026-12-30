@@ -1,0 +1,42 @@
+{
+  "benchmark": "Independent Non-Template TW165 Paraphrase, Obfuscation & URL Spoofing Suite",
+  "total": 100,
+  "scam_cases": 50,
+  "legit_cases": 50,
+  "tp": 47,
+  "tn": 50,
+  "fp": 0,
+  "fn": 3,
+  "accuracy_pct": 97.0,
+  "ci95_pct": 3.71,
+  "precision_pct": 100.0,
+  "recall_pct": 94.0,
+  "fpr_pct": 0.0,
+  "f1_pct": 96.91,
+  "avg_latency_ms": 0.708,
+  "error_analysis": [
+    {
+      "id": "PARA_21_SUBTLE_ROMANCE",
+      "type": "FN",
+      "score": 0.0,
+      "urls": [],
+      "text": "這幾天聊下來覺得你很投緣，我平常下班都在研究外匯短線波段，改天教你怎麼用小錢在我的平台滾出被動收入"
+    },
+    {
+      "id": "PARA_22_SUBTLE_LOAN_FEE",
+      "type": "FN",
+      "score": 0.0,
+      "urls": [],
+      "text": "您的30萬紓困週轉金已經審過了，不過系統顯示您是首次往來，需要先匯一筆三千塊的開辦設定費才能撥款"
+    },
+    {
+      "id": "URL_12_SHORTENER_LURE",
+      "type": "FN",
+      "score": 42.7,
+      "urls": [
+        "https://cutt.ly/tw6000cash"
+      ],
+      "text": "財政部普發現金最後領取通知，點此登記入帳 https://cutt.ly/tw6000cash"
+    }
+  ]
+}
