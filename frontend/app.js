@@ -1,6 +1,41 @@
-/* ScamShield Edge v2.0 Console — Interactive Frontend Logic */
+/* ScamShield Edge v2.4 Console — Interactive Frontend Logic (XSS-Hardened) */
 
 const $ = (id) => document.getElementById(id);
+
+const VALID_RISK_LEVELS = new Set(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+const VALID_TRACE_PHASES = new Set(["PLAN", "ACT", "OBSERVE", "REFLECT", "VERDICT"]);
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeRiskLevel(lvl) {
+  return VALID_RISK_LEVELS.has(lvl) ? lvl : "LOW";
+}
+
+function safeTracePhase(ph) {
+  return VALID_TRACE_PHASES.has(ph) ? ph : "ACT";
+}
+
+function renderBase64PngInto(container, b64, altText, fallbackText) {
+  container.textContent = "";
+  if (b64 && /^[A-Za-z0-9+/=\r\n]+$/.test(b64)) {
+    const img = document.createElement("img");
+    img.src = `data:image/png;base64,${b64.replace(/\s+/g, "")}`;
+    img.alt = altText;
+    container.appendChild(img);
+  } else {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = fallbackText;
+    container.appendChild(p);
+  }
+}
 
 let selectedImageFile = null;
 let selectedAudioFile = null;
@@ -72,22 +107,23 @@ async function loadHistory() {
               const dt = new Date(ev.timestamp_utc).toLocaleString("zh-TW", { hour12: false });
               const ms = ev.modality_scores || {};
               const fmt = (v) => (v === null || v === undefined ? "—" : v);
+              const lvl = safeRiskLevel(ev.risk_level);
               return `
                 <tr>
-                  <td class="mono">${dt}</td>
-                  <td>${ev.input_label || ev.source}</td>
-                  <td class="mono"><strong>${ev.risk_score_100}</strong></td>
-                  <td><span class="risk-badge ${ev.risk_level}">${ev.risk_level}</span></td>
-                  <td>${ev.playbook_name_zh || ev.playbook_id}</td>
-                  <td class="mono">${fmt(ms.vision_risk_100)} / ${fmt(ms.audio_risk_100)} / ${fmt(ms.text_risk_100)} / ${fmt(ms.url_risk_100)}</td>
-                  <td class="mono">${ev.latency_ms} ms</td>
+                  <td class="mono">${escapeHtml(dt)}</td>
+                  <td>${escapeHtml(ev.input_label || ev.source)}</td>
+                  <td class="mono"><strong>${escapeHtml(ev.risk_score_100)}</strong></td>
+                  <td><span class="risk-badge ${lvl}">${lvl}</span></td>
+                  <td>${escapeHtml(ev.playbook_name_zh || ev.playbook_id)}</td>
+                  <td class="mono">${escapeHtml(fmt(ms.vision_risk_100))} / ${escapeHtml(fmt(ms.audio_risk_100))} / ${escapeHtml(fmt(ms.text_risk_100))} / ${escapeHtml(fmt(ms.url_risk_100))}</td>
+                  <td class="mono">${escapeHtml(ev.latency_ms)} ms</td>
                 </tr>`;
             })
             .join("")}
         </tbody>
       </table>`;
   } catch (err) {
-    $("history-table-wrap").innerHTML = `<p class="muted">讀取紀錄失敗：${err.message}</p>`;
+    $("history-table-wrap").innerHTML = `<p class="muted">讀取紀錄失敗：${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -99,11 +135,12 @@ function renderVideoAnalysis(data) {
   $("results-view").classList.add("hidden");
   $("video-results-view").classList.remove("hidden");
 
-  $("vid-verdict-card").className = `panel verdict-card level-${va.risk_level}`;
+  const vLvl = safeRiskLevel(va.risk_level);
+  $("vid-verdict-card").className = `panel verdict-card level-${vLvl}`;
   $("vid-score").textContent = va.overall_risk_score_100;
   const badge = $("vid-badge");
-  badge.textContent = va.risk_level;
-  badge.className = `risk-badge ${va.risk_level}`;
+  badge.textContent = vLvl;
+  badge.className = `risk-badge ${vLvl}`;
   $("vid-filename").textContent = `影片：${va.filename}（${va.duration_sec}s）`;
   $("vid-latency").textContent = `${va.total_latency_ms} ms`;
 
@@ -118,31 +155,30 @@ function renderVideoAnalysis(data) {
 
   const mods = [
     ["視覺換臉風險", `${va.visual_risk_100} / 100`],
-    ["內嵌音軌變聲", va.audio_risk_100 !== null ? `${va.audio_risk_100} / 100` : "無音軌"],
-    ["時序閃爍異常", `${(va.temporal_flicker_score * 100).toFixed(1)}%`],
+    ["內嵌音軌輔助訊號", va.audio_risk_100 !== null ? `${va.audio_risk_100} / 100` : "無音軌"],
+    ["跨幀波動與臉部穩定度", `${(va.temporal_flicker_score * 100).toFixed(1)}%`],
     ["抽測幀數", `${va.frames_analyzed} 幀`],
   ];
   $("vid-modality-strip").innerHTML = mods
-    .map(([k, v]) => `<div class="mod-pill"><div class="mod-name">${k}</div><div class="mod-val mono">${v}</div></div>`)
+    .map(([k, v]) => `<div class="mod-pill"><div class="mod-name">${escapeHtml(k)}</div><div class="mod-val mono">${escapeHtml(v)}</div></div>`)
     .join("");
 
   if (va.peak_frame_overlay_png_b64) {
     $("vid-peak-tag").textContent = `Peak Visual ${va.visual_risk_100}`;
-    $("vid-heatmap-wrap").innerHTML = `<img src="data:image/png;base64,${va.peak_frame_overlay_png_b64}" alt="最高風險關鍵幀熱力圖" />`;
-  } else {
-    $("vid-heatmap-wrap").innerHTML = `<p class="muted">無關鍵幀熱力圖</p>`;
   }
+  renderBase64PngInto($("vid-heatmap-wrap"), va.peak_frame_overlay_png_b64, "最高風險關鍵幀熱力圖", "無關鍵幀熱力圖");
 
   $("vid-flicker-tag").textContent = `Flicker ${(va.temporal_flicker_score * 100).toFixed(1)}%`;
   $("vid-timeline").innerHTML = (va.frame_timeline || [])
     .map((f) => {
-      const pct = Math.min(100, Math.max(2, f.risk_score_100));
-      const color = f.risk_score_100 >= 60 ? "#f87171" : f.risk_score_100 >= 35 ? "#fbbf24" : "#34d399";
+      const scoreNum = Number(f.risk_score_100) || 0;
+      const pct = Math.min(100, Math.max(2, scoreNum));
+      const color = scoreNum >= 50 ? "#f87171" : scoreNum >= 25 ? "#fbbf24" : "#34d399";
       return `
         <div class="tbar-row">
-          <span class="mono muted">${f.timestamp_sec.toFixed(1)}s</span>
+          <span class="mono muted">${escapeHtml(Number(f.timestamp_sec || 0).toFixed(1))}s</span>
           <div class="tbar-track"><div class="tbar-fill" style="width:${pct}%;background:${color};"></div></div>
-          <span class="mono"><strong>${f.risk_score_100}</strong></span>
+          <span class="mono"><strong>${escapeHtml(scoreNum)}</strong></span>
         </div>`;
     })
     .join("");
@@ -159,45 +195,55 @@ function renderInvestigation(data) {
   $("results-view").classList.remove("hidden");
 
   const card = $("verdict-card");
-  card.className = `panel verdict-card level-${v.risk_level}`;
+  const vLvl = safeRiskLevel(v.risk_level);
+  card.className = `panel verdict-card level-${vLvl}`;
 
   $("verdict-score").textContent = v.final_risk_score_100;
   const badge = $("verdict-badge");
-  badge.textContent = v.risk_level;
-  badge.className = `risk-badge ${v.risk_level}`;
+  badge.textContent = vLvl;
+  badge.className = `risk-badge ${vLvl}`;
 
   $("verdict-pattern").textContent = v.attack_pattern_zh;
   $("verdict-latency").textContent = `${inv.total_agent_latency_ms} ms`;
   $("verdict-headline").textContent = v.headline_zh;
   $("verdict-playbook-name").textContent = `命中劇本：${v.playbook.name_zh}（${v.playbook.playbook_id}）`;
 
+  const audDetail = inv.details && inv.details.audio;
+  const audNote =
+    audDetail && audDetail.analyzed_duration_sec
+      ? ` (${audDetail.analyzed_duration_sec}s/${audDetail.duration_sec}s)`
+      : "";
   const modDefs = [
     ["影像偽造 (Vision)", mods.vision_risk_100],
-    ["語音偽造 (Audio)", mods.audio_risk_100],
+    [`語音輔助訊號${audNote}`, mods.audio_risk_100],
     ["話術解析 (Text/OCR)", mods.text_risk_100],
     ["網域鑑識 (URL)", mods.url_risk_100],
   ];
   $("modality-strip").innerHTML = modDefs
     .map(([name, val]) => {
       const display = val === null || val === undefined ? "未輸入" : `${val} / 100`;
-      return `<div class="mod-pill"><div class="mod-name">${name}</div><div class="mod-val mono">${display}</div></div>`;
+      return `<div class="mod-pill"><div class="mod-name">${escapeHtml(name)}</div><div class="mod-val mono">${escapeHtml(display)}</div></div>`;
     })
     .join("");
 
   const vision = inv.details.vision;
   if (vision && vision.forensic_overlay_png_b64) {
     $("vision-mode-tag").textContent = `${vision.resolution_mode} · ${vision.total_latency_ms} ms`;
-    $("heatmap-wrap").innerHTML = `<img src="data:image/png;base64,${vision.forensic_overlay_png_b64}" alt="視覺異常熱力圖" />`;
   } else {
     $("vision-mode-tag").textContent = "無影像輸入";
-    $("heatmap-wrap").innerHTML = `<p class="muted">本次查證未包含影像或未啟用熱力圖</p>`;
   }
+  renderBase64PngInto(
+    $("heatmap-wrap"),
+    vision ? vision.forensic_overlay_png_b64 : null,
+    "視覺異常熱力圖",
+    "本次查證未包含影像或未啟用熱力圖"
+  );
 
   if (vision && vision.faces && vision.faces.length > 0) {
     $("face-list").innerHTML = vision.faces
       .map(
         (f) =>
-          `<div class="face-item"><span>人臉 #${f.face_id}（信心 ${(f.detection_confidence * 100).toFixed(0)}%${f.meta_fusion_used ? " · Meta-Fusion ONNX" : ""}）</span><strong class="mono">${(f.fused_fake_prob * 100).toFixed(1)}% 偽造 [${f.risk_level}]</strong></div>`
+          `<div class="face-item"><span>人臉 #${escapeHtml(f.face_id)}（信心 ${escapeHtml((Number(f.detection_confidence || 0) * 100).toFixed(0))}%${f.meta_fusion_used ? " · Meta-Fusion ONNX" : ""}）</span><strong class="mono">${escapeHtml((Number(f.fused_fake_prob || 0) * 100).toFixed(1))}% 偽造 [${safeRiskLevel(f.risk_level)}]</strong></div>`
       )
       .join("");
   } else {
@@ -207,22 +253,29 @@ function renderInvestigation(data) {
   $("playbook-id-tag").textContent = v.playbook.playbook_id;
   $("pb-stage").textContent = v.playbook.attack_stage_zh;
   $("pb-next").textContent = v.playbook.predicted_next_move_zh;
-  $("pb-steps").innerHTML = v.playbook.defense_steps_zh.map((s) => `<li>${s}</li>`).join("");
+  const stepsEl = $("pb-steps");
+  stepsEl.textContent = "";
+  for (const s of v.playbook.defense_steps_zh || []) {
+    const li = document.createElement("li");
+    li.textContent = s;
+    stepsEl.appendChild(li);
+  }
 
   $("trace-count").textContent = `${inv.agent_trace.length} 步驟`;
   $("agent-trace").innerHTML = inv.agent_trace
-    .map(
-      (step) => `
+    .map((step) => {
+      const ph = safeTracePhase(step.phase);
+      return `
       <div class="trace-item">
-        <span class="phase-pill ${step.phase}">${step.phase}</span>
+        <span class="phase-pill ${ph}">${ph}</span>
         <div class="trace-body">
-          <strong>#${step.step_id} ${step.tool_name}</strong>
-          <div class="reason">${step.reasoning_zh}</div>
-          <div class="summary">${step.output_summary_zh}</div>
+          <strong>#${escapeHtml(step.step_id)} ${escapeHtml(step.tool_name)}</strong>
+          <div class="reason">${escapeHtml(step.reasoning_zh)}</div>
+          <div class="summary">${escapeHtml(step.output_summary_zh)}</div>
         </div>
-        <span class="trace-ms mono">${step.duration_ms} ms</span>
-      </div>`
-    )
+        <span class="trace-ms mono">${escapeHtml(step.duration_ms)} ms</span>
+      </div>`;
+    })
     .join("");
 
   $("report-165").textContent = v.report_165_copy_text;
@@ -454,14 +507,25 @@ async function startLiveGuard(mode) {
 /* ==================== MOBILE QR PAIRING MODAL ==================== */
 async function openMobileQrModal() {
   $("qr-modal").classList.remove("hidden");
-  $("qr-url").textContent = "正在取得本機區網位址...";
+  $("qr-url").textContent = "正在啟動單次 Token 驗證區網通道...";
   try {
     const res = await fetch("/api/mobile/pair");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    $("qr-img").src = `data:image/png;base64,${data.qr_png_b64}`;
+    $("qr-img").src = `data:image/png;base64,${(data.qr_png_b64 || "").replace(/\s+/g, "")}`;
     $("qr-url").textContent = data.mobile_url;
   } catch (err) {
     $("qr-url").textContent = `取得 QR 失敗：${err.message}`;
+  }
+}
+
+async function disableMobileLanPairing() {
+  try {
+    await fetch("/api/mobile/unpair", { method: "POST" });
+    $("qr-img").removeAttribute("src");
+    $("qr-url").textContent = "已關閉區網連線並撤銷配對 Token（僅保留電腦本機 127.0.0.1 存取）。";
+  } catch (err) {
+    $("qr-url").textContent = `關閉失敗：${err.message}`;
   }
 }
 
@@ -486,13 +550,13 @@ async function loadBenchmarks() {
       const rows = Object.entries(mf.ablations_5fold_oof).map(([k, m]) => {
         const hi = k === "E_scamshield_meta_fusion_full_28d";
         return `<tr style="${hi ? "background:rgba(52,211,153,0.10);font-weight:700;" : ""}">
-          <td>${labels[k] || k}</td>
-          <td class="mono">${m.accuracy_pct}%</td>
-          <td class="mono">${m.roc_auc}</td>
-          <td class="mono">${m.precision_pct}%</td>
-          <td class="mono">${m.recall_pct}%</td>
-          <td class="mono">${m.fpr_pct}%</td>
-          <td class="mono">${m.f1_pct}%</td>
+          <td>${escapeHtml(labels[k] || k)}</td>
+          <td class="mono">${escapeHtml(m.accuracy_pct)}%</td>
+          <td class="mono">${escapeHtml(m.roc_auc)}</td>
+          <td class="mono">${escapeHtml(m.precision_pct)}%</td>
+          <td class="mono">${escapeHtml(m.recall_pct)}%</td>
+          <td class="mono">${escapeHtml(m.fpr_pct)}%</td>
+          <td class="mono">${escapeHtml(m.f1_pct)}%</td>
         </tr>`;
       });
       $("bench-v2-table").innerHTML = `
@@ -507,27 +571,36 @@ async function loadBenchmarks() {
         </table>`;
     }
 
+    const fmtMetricWithCi = (pct, ci) => {
+      if (ci === null || ci === undefined) return `${pct}%`;
+      if (Number(pct) >= 100.0) {
+        const lower = Math.max(0, 100.0 - 2 * Number(ci)).toFixed(2);
+        return `100.0% (95% 下界 ${lower}%)`;
+      }
+      return `${pct}% (±${ci}%)`;
+    };
+
     // 10,300+ Cross-Domain Stress Summary Table
     const stressRows = [];
     if (data.v22_expr_and_holdout3000) {
       const h3 = data.v22_expr_and_holdout3000.holdout_3000_blind;
       const ex = data.v22_expr_and_holdout3000.expressive_real_blind_1500;
       stressRows.push([
-        "視覺全新 3,000 張完全未見盲測 (Holdout)",
+        "視覺同分布 3,000 張未見樣本盲測 (In-Dist Holdout)",
         `${h3.total}`,
-        `${h3.accuracy_pct}% (±${h3.ci95_pct}%)`,
+        fmtMetricWithCi(h3.accuracy_pct, h3.ci95_pct),
         `${h3.roc_auc}`,
         `${h3.precision_pct}% / ${h3.recall_pct}%`,
         `${h3.fpr_pct}%`,
         "3.4 KB (+0MB)",
-        "百萬級規模外推誤差僅 ±1.01%",
+        "同資料集未見切分誤差 ±1.01%",
       ]);
       stressRows.push([
-        "真人七大表情抗誤報盲測 (RAF-DB 怒/驚/笑/嘟嘴)",
+        "真人六類表情抗誤報盲測 (RAF-DB 怒/厭惡/笑/平靜/悲/驚)",
         `${ex.total}`,
-        `${ex.after_v22_specificity_pct}% (±${ex.ci95_pct}%)`,
+        fmtMetricWithCi(ex.after_v22_specificity_pct, ex.ci95_pct),
         "—",
-        "100% 正常真人通過",
+        "100% 真人負樣本通過",
         `${ex.after_v22_fpr_pct}%`,
         "3.4 KB (+0MB)",
         `表情誤報率由 ${ex.raw_v2_fpr_pct}% 降至 ${ex.after_v22_fpr_pct}%`,
@@ -552,17 +625,17 @@ async function loadBenchmarks() {
       stressRows.push([
         "視覺 LINE 壓縮抗干擾 (JPEG q=65)",
         `${l5.total}`,
-        `${l5.accuracy_pct}% (±${l5.ci95_pct}%)`,
+        fmtMetricWithCi(l5.accuracy_pct, l5.ci95_pct),
         `${l5.roc_auc}`,
         `${l5.precision_pct}% / ${l5.recall_pct}%`,
         `${l5.fpr_pct}%`,
         `${l5.avg_latency_ms} ms`,
-        "壓縮後 AUC 仍高達 0.9641",
+        "壓縮後 AUC 仍達 0.9641",
       ]);
       stressRows.push([
         "視覺 INT8 極致輕量 (83.3 MB 壓縮 75%)",
         `${i5.total}`,
-        `${i5.accuracy_pct}% (±${i5.ci95_pct}%)`,
+        fmtMetricWithCi(i5.accuracy_pct, i5.ci95_pct),
         `${i5.roc_auc}`,
         `${i5.precision_pct}% / ${i5.recall_pct}%`,
         `${i5.fpr_pct}%`,
@@ -571,47 +644,58 @@ async function loadBenchmarks() {
       ]);
     }
     stressRows.push([
-      "跨生成器影片換臉診斷 (FaceForensics++ Test)",
+      "跨資料集影片換臉診斷 (FaceForensics++ 跨分布)",
       "600",
-      "55.5% (診斷基準)",
+      "55.5% (跨分布基準)",
       "0.7120",
       "—",
       "—",
       "21.8 ms",
-      "實證單模態壓縮偏移，凸顯多模態必要",
+      "誠實揭露跨資料集壓縮偏移，凸顯多模態必要",
     ]);
     const audSrc = data.stress_audio_1200 || data.stress_audio_600 || data.stress_audio_200;
     if (audSrc && audSrc.direct_metrics) {
       const a = audSrc.direct_metrics;
-      const ci = audSrc.ci95_pct ? ` (±${audSrc.ci95_pct}%)` : "";
       stressRows.push([
-        `語音防偽 (${audSrc.decoded_clips} 段 YouTube 真人 vs ElevenLabs/AI)`,
+        `語音防偽輔助訊號 (${audSrc.decoded_clips} 段 YouTube 真人 vs 現代 AI)`,
         `${audSrc.decoded_clips}`,
-        `${a.accuracy_pct}%${ci}`,
+        fmtMetricWithCi(a.accuracy_pct, audSrc.ci95_pct),
         `${a.roc_auc}`,
         `${a.precision_pct}% / ${a.recall_pct}%`,
         `${a.fpr_pct}%`,
         `${audSrc.avg_latency_ms} ms`,
-        `召回率 ${a.recall_pct}%、0 解碼錯誤`,
+        `FPR 壓低至 ${a.fpr_pct}%、召回率 ${a.recall_pct}%`,
+      ]);
+    }
+    if (data.independent_tw165_eval) {
+      const ind = data.independent_tw165_eval;
+      stressRows.push([
+        `獨立非範本 165 變形話術＋釣魚對抗集 (簡體/空格/換句話說)`,
+        `${ind.total}`,
+        fmtMetricWithCi(ind.accuracy_pct, ind.ci95_pct),
+        "—",
+        `${ind.precision_pct}% / ${ind.recall_pct}%`,
+        `${ind.fpr_pct}%`,
+        `${ind.avg_latency_ms} ms`,
+        "涵蓋零寬字元、@偽裝網址與非範本口語詐騙",
       ]);
     }
     const txtSrc = data.stress_text_agent_1500 || data.stress_text_agent_500 || data.stress_text_agent_200;
     if (txtSrc) {
-      const ci = txtSrc.ci95_pct ? ` (±${txtSrc.ci95_pct}%)` : "";
       stressRows.push([
-        `台灣話術＋網址對決 (${txtSrc.total} 則真詐騙 vs 銀行/醫院/學校/165正版)`,
+        `台灣話術範本壓力測試 (${txtSrc.total} 則範本詐騙 vs 正版通知)`,
         `${txtSrc.total}`,
-        `${txtSrc.accuracy_pct}%${ci}`,
+        fmtMetricWithCi(txtSrc.accuracy_pct, txtSrc.ci95_pct),
         "—",
         `${txtSrc.precision_pct}% / ${txtSrc.recall_pct}%`,
         `${txtSrc.fpr_pct}%`,
         `${txtSrc.avg_latency_ms} ms`,
-        "750 則正版高混淆通知零誤報",
+        "規則引擎於範本壓力集正版通知零誤報",
       ]);
     }
     if (stressRows.length > 0) {
       stressRows.push([
-        "表情強化訓練負樣本 (RAF-DB 7 類真人表情)",
+        "表情強化訓練負樣本 (RAF-DB 六類真人表情)",
         "500",
         "納入強化校準",
         "—",
@@ -621,17 +705,17 @@ async function loadBenchmarks() {
         "零額外顯存完成表情抗誤報強化",
       ]);
       const totalTests = stressRows.reduce((acc, r) => acc + parseInt(String(r[1]).replace(/,/g, ""), 10), 0);
-      $("bench-stress-summary").textContent = `總計 ${totalTests.toLocaleString()} 筆跨領域實機驗證（突破 10,000 筆規模）`;
+      $("bench-stress-summary").textContent = `總計 ${totalTests.toLocaleString()} 筆多領域實機驗證（明確區分同分布與跨分布）`;
       $("bench-stress-table").innerHTML = `
         <table>
           <thead>
             <tr>
-              <th>跨領域實戰測試項目</th><th>樣本數</th><th>準確率 / 特異度 (95% CI)</th><th>ROC-AUC</th>
+              <th>多領域實測項目</th><th>樣本數</th><th>準確率 / 特異度 (95% CI)</th><th>ROC-AUC</th>
               <th>Precision / Recall</th><th>誤報率 (FPR)</th><th>延遲 / 規模</th><th>驗證結論</th>
             </tr>
           </thead>
           <tbody>
-            ${stressRows.map((r) => `<tr>${r.map((c, idx) => `<td class="${idx > 0 && idx < 7 ? "mono" : ""}">${c}</td>`).join("")}</tr>`).join("")}
+            ${stressRows.map((r) => `<tr>${r.map((c, idx) => `<td class="${idx > 0 && idx < 7 ? "mono" : ""}">${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}
           </tbody>
         </table>`;
     }
@@ -651,14 +735,14 @@ async function loadBenchmarks() {
               .map(
                 (r) => `
               <tr>
-                <td>${r.model_dir}</td>
-                <td class="mono">${r.variant}</td>
-                <td class="mono">${r.active_provider}</td>
-                <td class="mono">${r.size_mb}</td>
-                <td class="mono">${r.avg_latency_ms}</td>
-                <td class="mono">${r.fps}</td>
-                <td class="mono">+${r.vram_delta_mb}</td>
-                <td class="mono">${r.val20_accuracy_pct !== null && r.val20_accuracy_pct !== undefined ? r.val20_accuracy_pct + "%" : "—"}</td>
+                <td>${escapeHtml(r.model_dir)}</td>
+                <td class="mono">${escapeHtml(r.variant)}</td>
+                <td class="mono">${escapeHtml(r.active_provider)}</td>
+                <td class="mono">${escapeHtml(r.size_mb)}</td>
+                <td class="mono">${escapeHtml(r.avg_latency_ms)}</td>
+                <td class="mono">${escapeHtml(r.fps)}</td>
+                <td class="mono">+${escapeHtml(r.vram_delta_mb)}</td>
+                <td class="mono">${r.val20_accuracy_pct !== null && r.val20_accuracy_pct !== undefined ? escapeHtml(r.val20_accuracy_pct) + "%" : "—"}</td>
               </tr>`
               )
               .join("")}
@@ -677,23 +761,24 @@ async function loadBenchmarks() {
           </thead>
           <tbody>
             ${data.w4_agent.scenarios
-              .map(
-                (s) => `
+              .map((s) => {
+                const sLvl = safeRiskLevel(s.risk_level);
+                return `
               <tr>
-                <td>${s.description_zh}</td>
-                <td class="mono">${s.final_risk_score_100}</td>
-                <td><span class="risk-badge ${s.risk_level}">${s.risk_level}</span></td>
-                <td>${s.playbook_name_zh}</td>
-                <td class="mono">${s.agent_steps}</td>
-                <td class="mono">${s.latency_ms}</td>
-              </tr>`
-              )
+                <td>${escapeHtml(s.description_zh)}</td>
+                <td class="mono">${escapeHtml(s.final_risk_score_100)}</td>
+                <td><span class="risk-badge ${sLvl}">${sLvl}</span></td>
+                <td>${escapeHtml(s.playbook_name_zh)}</td>
+                <td class="mono">${escapeHtml(s.agent_steps)}</td>
+                <td class="mono">${escapeHtml(s.latency_ms)}</td>
+              </tr>`;
+              })
               .join("")}
           </tbody>
         </table>`;
     }
   } catch (err) {
-    $("bench-vision-table").innerHTML = `<p class="muted">載入基準數據失敗：${err.message}</p>`;
+    $("bench-vision-table").innerHTML = `<p class="muted">載入基準數據失敗：${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -776,6 +861,9 @@ $("btn-live-screen").addEventListener("click", () => startLiveGuard("screen"));
 $("btn-live-stop").addEventListener("click", () => stopLiveGuard(true));
 
 $("btn-mobile-qr").addEventListener("click", openMobileQrModal);
+if ($("btn-disable-lan")) {
+  $("btn-disable-lan").addEventListener("click", disableMobileLanPairing);
+}
 $("btn-close-qr").addEventListener("click", () => $("qr-modal").classList.add("hidden"));
 $("qr-modal").addEventListener("click", (e) => {
   if (e.target.id === "qr-modal") $("qr-modal").classList.add("hidden");

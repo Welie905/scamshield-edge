@@ -1,22 +1,28 @@
-"""ScamShield Edge — Offline Lightweight Multimodal + Agentic AI FastAPI Backend (v2.3)."""
+"""ScamShield Edge — Offline Lightweight Multimodal + Policy-Driven Agentic FastAPI Backend (v2.4)."""
 
 from __future__ import annotations
 
 import io
 import json
 import os
+import secrets
+import socket
 import threading
+import time
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import numpy as np
 import soundfile as sf
+import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from backend.agent_orchestrator import ScamVerificationAgent
 from backend.audio_engine import AudioDeepfakeEngine
@@ -32,6 +38,7 @@ from backend.hardware_profile import detect_hardware_profile, profile_to_dict
 from backend.lan_qr import build_qr_png_b64, get_lan_ip
 from backend.ocr_engine import OfflineOcrEngine
 from backend.paths import APP_DIR, BENCH_DIR, BUNDLE_DIR, FRONTEND_DIR
+from backend.risk_scale import score_100_to_risk_level
 from backend.video_engine import VideoForensicsEngine
 
 ROOT = APP_DIR
@@ -41,18 +48,181 @@ MAX_AUDIO_BYTES = 30 * 1024 * 1024  # 30 MB
 MAX_VIDEO_BYTES = 80 * 1024 * 1024  # 80 MB
 MAX_TEXT_CHARS = 20_000
 
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+LAN_ALLOWED_PATHS = {
+    "/mobile",
+    "/manifest.json",
+    "/sw.js",
+    "/api/health",
+    "/api/agent/investigate",
+    "/api/analyze/video",
+    "/api/analyze/audio",
+    "/api/analyze/text",
+}
+LAN_COOKIE_NAME = "scamshield_lan_token"
+
+_LAN_LOCK = threading.Lock()
+_LAN_STATE: dict[str, object] = {
+    "enabled": False,
+    "token": "",
+    "lan_ip": "127.0.0.1",
+    "lan_port": 0,
+    "server": None,
+    "thread": None,
+}
+
 app = FastAPI(
     title="ScamShield Edge API",
-    version="2.3.0",
-    description="Offline lightweight multimodal anti-scam, Meta-Fusion ONNX & Agentic AI verification engine.",
+    version="2.4.0",
+    description="Offline lightweight multimodal anti-scam, Meta-Fusion ONNX & policy-driven verification engine.",
 )
 
+# Restrict browser cross-origin access strictly to local loopback (prevents external websites from reading/clearing history)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origin_regex=r"^http://(127\.0\.0\.1|localhost)(:\d+)?$",
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type", "X-ScamShield-Token"],
 )
+
+
+def _is_loopback_client(request: Request) -> bool:
+    host = (request.client.host if request.client else "") or ""
+    return host in LOOPBACK_HOSTS
+
+
+def _is_allowed_origin(origin: str) -> bool:
+    try:
+        parsed = urlparse(origin)
+        host = (parsed.hostname or "").lower()
+    except Exception:
+        return False
+    if host in {"127.0.0.1", "localhost", "::1"}:
+        return True
+    active_ip = str(_LAN_STATE.get("lan_ip") or "")
+    if bool(_LAN_STATE.get("enabled")) and active_ip and host == active_ip:
+        return True
+    return False
+
+
+def _extract_lan_token(request: Request) -> str:
+    return (
+        request.query_params.get("token")
+        or request.headers.get("X-ScamShield-Token")
+        or request.cookies.get(LAN_COOKIE_NAME)
+        or ""
+    )
+
+
+@app.middleware("http")
+async def security_gate_middleware(request: Request, call_next):
+    path = request.url.path
+    origin = request.headers.get("origin")
+
+    # 1. Block cross-site drive-by POST/DELETE from untrusted external web origins
+    if origin and not _is_allowed_origin(origin):
+        if request.method in {"POST", "PUT", "DELETE", "PATCH"} or path.startswith("/api/"):
+            return JSONResponse(status_code=403, content={"detail": "Cross-origin request blocked by ScamShield local security policy."})
+
+    # 2. Local desktop UI / local tests have full access
+    if _is_loopback_client(request):
+        return await call_next(request)
+
+    # 3. Non-loopback (LAN Wi-Fi) access is denied by default unless mobile pairing is active
+    if not bool(_LAN_STATE.get("enabled")):
+        return JSONResponse(status_code=403, content={"detail": "區網行動配對尚未開啟，請先於電腦端點擊「手機掃碼行動端」。"})
+
+    # Static assets required to render the paired mobile PWA page
+    if path.startswith("/static/"):
+        return await call_next(request)
+
+    # Desktop-only endpoints (audit history, CSV export, clear history, desktop console) are never exposed to LAN
+    if path not in LAN_ALLOWED_PATHS:
+        return JSONResponse(status_code=403, content={"detail": "此管理端點僅限電腦本機存取，不對區網開放。"})
+
+    expected_token = str(_LAN_STATE.get("token") or "")
+    provided_token = _extract_lan_token(request)
+    if not expected_token or not provided_token or not secrets.compare_digest(provided_token, expected_token):
+        return JSONResponse(status_code=401, content={"detail": "無效或已過期的手機配對驗證碼，請重新掃描電腦上的 QR Code。"})
+
+    response = await call_next(request)
+    # Persist HttpOnly SameSite=Strict session cookie when phone opens /mobile?token=...
+    if path == "/mobile" and request.query_params.get("token"):
+        response.set_cookie(
+            key=LAN_COOKIE_NAME,
+            value=expected_token,
+            httponly=True,
+            samesite="strict",
+            max_age=3600 * 6,
+        )
+    return response
+
+
+def _find_free_lan_port(bind_ip: str, preferred: int = 8765) -> int:
+    for p in (preferred, 0):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((bind_ip, p))
+                return s.getsockname()[1]
+            except OSError:
+                continue
+    return 8766
+
+
+def start_or_get_lan_pairing_server(fallback_local_port: int) -> tuple[str, int, str]:
+    """Start an on-demand LAN listener bound to LAN IP with a fresh pairing token."""
+    with _LAN_LOCK:
+        lan_ip = get_lan_ip()
+        token = str(_LAN_STATE.get("token") or "") or secrets.token_urlsafe(18)
+        _LAN_STATE["token"] = token
+        _LAN_STATE["lan_ip"] = lan_ip
+        _LAN_STATE["enabled"] = True
+
+        # If machine has no active LAN interface (127.0.0.1 only), no separate listener needed
+        if lan_ip == "127.0.0.1":
+            _LAN_STATE["lan_port"] = fallback_local_port
+            return lan_ip, fallback_local_port, token
+
+        existing_srv = _LAN_STATE.get("server")
+        existing_thr = _LAN_STATE.get("thread")
+        if (
+            existing_srv is not None
+            and isinstance(existing_thr, threading.Thread)
+            and existing_thr.is_alive()
+            and int(_LAN_STATE.get("lan_port") or 0) > 0
+        ):
+            return lan_ip, int(_LAN_STATE["lan_port"]), token
+
+        lan_port = _find_free_lan_port(lan_ip, preferred=8765)
+        cfg = uvicorn.Config(app, host=lan_ip, port=lan_port, log_level="warning", access_log=False)
+        srv = uvicorn.Server(cfg)
+        thr = threading.Thread(target=srv.run, daemon=True, name="scamshield-lan-pair")
+        thr.start()
+
+        # Brief readiness poll (up to ~1.5s)
+        for _ in range(15):
+            if getattr(srv, "started", False) or not thr.is_alive():
+                break
+            time.sleep(0.1)
+
+        _LAN_STATE["server"] = srv
+        _LAN_STATE["thread"] = thr
+        _LAN_STATE["lan_port"] = lan_port
+        return lan_ip, lan_port, token
+
+
+def shutdown_lan_pairing_server() -> None:
+    """Shut down the on-demand LAN listener and invalidate the pairing token."""
+    with _LAN_LOCK:
+        srv = _LAN_STATE.get("server")
+        if srv is not None:
+            srv.should_exit = True
+        _LAN_STATE["enabled"] = False
+        _LAN_STATE["token"] = ""
+        _LAN_STATE["server"] = None
+        _LAN_STATE["thread"] = None
+        _LAN_STATE["lan_port"] = 0
+
 
 _INFERENCE_LOCK = threading.Lock()
 
@@ -95,6 +265,7 @@ def _safe_open_image(raw: bytes) -> Image.Image:
     try:
         img = Image.open(io.BytesIO(raw))
         img.load()
+        img = ImageOps.exif_transpose(img)
         return img
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(status_code=400, detail=f"Invalid or corrupted image file: {exc}")
@@ -112,11 +283,12 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "2.3.0",
+        "version": "2.4.0",
         "hardware_profile": profile_to_dict(hardware_profile),
+        "lan_pairing_active": bool(_LAN_STATE.get("enabled")),
         "agentic_ai": {
             "enabled": True,
-            "mode": "offline_edge_autonomous_orchestrator",
+            "mode": "offline_policy_driven_multimodal_orchestrator",
             "tools": [
                 "vision_deepfake_detector_meta_fusion_v2",
                 "video_av_temporal_flicker_detector",
@@ -145,35 +317,31 @@ async def agent_investigate(
     text: Optional[str] = Form(default=None),
     include_overlay: bool = Form(default=True),
 ) -> dict:
-    pil_image = None
-    if image is not None:
-        raw_img = await image.read()
-        if raw_img:
-            pil_image = _safe_open_image(raw_img)
-
-    audio_bytes = None
-    if audio is not None:
-        raw_aud = await audio.read()
-        if raw_aud:
-            audio_bytes = _validate_audio_bytes(raw_aud)
-
+    raw_img = await image.read() if image is not None else b""
+    raw_aud = await audio.read() if audio is not None else b""
     cleaned_text = text.strip()[:MAX_TEXT_CHARS] if text and text.strip() else None
 
-    if pil_image is None and audio_bytes is None and cleaned_text is None:
+    if not raw_img and not raw_aud and cleaned_text is None:
         raise HTTPException(status_code=400, detail="Please supply at least one input: image, audio, or text.")
 
-    try:
+    pil_image = _safe_open_image(raw_img) if raw_img else None
+    audio_bytes = _validate_audio_bytes(raw_aud) if raw_aud else None
+
+    def _run_sync() -> tuple[dict, dict]:
         with _INFERENCE_LOCK:
-            result = verification_agent.investigate(
+            res = verification_agent.investigate(
                 image=pil_image,
                 audio_bytes=audio_bytes,
                 raw_text=cleaned_text,
                 include_overlay=include_overlay,
             )
+        return res, get_hardware_snapshot()
+
+    try:
+        result, hw = await run_in_threadpool(_run_sync)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to process uploaded media: {exc}")
 
-    hw = get_hardware_snapshot()
     parts = []
     if image and image.filename:
         parts.append(f"圖:{image.filename}")
@@ -197,22 +365,27 @@ async def analyze_video(
     file: UploadFile = File(...),
     max_frames: int = Query(default=10, ge=3, le=20),
 ) -> dict:
-    """v2.0 Audio-Visual Dual-Track .mp4 Deepfake & Temporal Flicker Forensics."""
+    """Audio-Visual Dual-Track .mp4 Deepfake & Temporal Stability Forensics (runs in worker threadpool)."""
     raw = await file.read()
     if len(raw) > MAX_VIDEO_BYTES:
         raise HTTPException(status_code=413, detail="Video file exceeds 80 MB safety limit.")
     if len(raw) < 256:
         raise HTTPException(status_code=400, detail="Video file is empty or invalid.")
-    try:
+    fname = file.filename or "upload.mp4"
+
+    def _run_video_sync() -> tuple[dict, dict]:
         with _INFERENCE_LOCK:
-            va = video_engine.analyze_video_bytes(raw, filename=file.filename or "upload.mp4", max_frames=max_frames)
+            res = video_engine.analyze_video_bytes(raw, filename=fname, max_frames=max_frames)
+        return res, get_hardware_snapshot()
+
+    try:
+        va, hw = await run_in_threadpool(_run_video_sync)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Video analysis failed: {exc}")
 
-    hw = get_hardware_snapshot()
     log_investigation_event(
         source="api_video",
-        input_label=f"影:{file.filename or 'upload.mp4'}",
+        input_label=f"影:{fname}",
         verdict={
             "final_risk_score_100": va["overall_risk_score_100"],
             "risk_level": va["risk_level"],
@@ -236,10 +409,15 @@ async def analyze_video(
 
 @app.post("/api/analyze/live-frame")
 async def analyze_live_frame(file: UploadFile = File(...)) -> dict:
-    """Ultra-fast real-time single-frame Deepfake detector for Live Webcam / Screen Guard."""
-    img = _safe_open_image(await file.read())
-    with _INFERENCE_LOCK:
-        return vision_engine.analyze_live_frame(img)
+    """Real-time single-frame Deepfake detector for Live Webcam / Screen Guard."""
+    raw = await file.read()
+    img = _safe_open_image(raw)
+
+    def _run_live_sync() -> dict:
+        with _INFERENCE_LOCK:
+            return vision_engine.analyze_live_frame(img)
+
+    return await run_in_threadpool(_run_live_sync)
 
 
 @app.post("/api/audit/log-live-session")
@@ -249,7 +427,7 @@ def log_live_session(payload: LiveSessionSummaryRequest) -> dict:
         return {"logged": False}
     hw = get_hardware_snapshot()
     score = round(payload.peak_risk_100 if payload.alert_triggered else payload.avg_risk_100, 1)
-    level = "HIGH" if payload.alert_triggered else ("MEDIUM" if score >= 45.0 else "LOW")
+    level = "HIGH" if payload.alert_triggered else score_100_to_risk_level(score)
     mode_zh = "本機攝影機" if payload.mode == "webcam" else "視訊會議螢幕"
     log_investigation_event(
         source="live_guard",
@@ -277,16 +455,28 @@ def log_live_session(payload: LiveSessionSummaryRequest) -> dict:
 
 @app.get("/api/mobile/pair")
 def get_mobile_pair_qr(request: Request) -> dict:
-    """Return LAN IPv4 URL + inline base64 PNG QR code for zero-install Mobile Companion PWA."""
-    port = request.url.port or 8000
-    lan_ip = get_lan_ip()
-    mobile_url = f"http://{lan_ip}:{port}/mobile"
+    """Enable authenticated LAN pairing and return tokenized URL + inline base64 PNG QR code."""
+    if not _is_loopback_client(request):
+        raise HTTPException(status_code=403, detail="Mobile pairing can only be initiated on the local PC.")
+    local_port = request.url.port or 8000
+    lan_ip, active_port, token = start_or_get_lan_pairing_server(fallback_local_port=local_port)
+    mobile_url = f"http://{lan_ip}:{active_port}/mobile?token={token}"
     return {
         "lan_ip": lan_ip,
-        "port": port,
+        "port": active_port,
+        "lan_active": True,
         "mobile_url": mobile_url,
         "qr_png_b64": build_qr_png_b64(mobile_url),
     }
+
+
+@app.post("/api/mobile/unpair")
+def close_mobile_pair(request: Request) -> dict:
+    """Disable LAN pairing listener and revoke the active pairing token."""
+    if not _is_loopback_client(request):
+        raise HTTPException(status_code=403, detail="Mobile unpairing can only be initiated on the local PC.")
+    shutdown_lan_pairing_server()
+    return {"lan_active": False, "status": "closed"}
 
 
 @app.post("/api/analyze/vision")
@@ -295,13 +485,17 @@ async def analyze_vision(
     include_overlay: bool = Query(default=True),
 ) -> dict:
     image = _safe_open_image(await file.read())
-    with _INFERENCE_LOCK:
-        analysis = vision_engine.analyze_image(image, include_overlay=include_overlay)
+
+    def _run_sync() -> tuple[dict, dict]:
+        with _INFERENCE_LOCK:
+            return vision_engine.analyze_image(image, include_overlay=include_overlay), get_hardware_snapshot()
+
+    analysis, hw = await run_in_threadpool(_run_sync)
     return {
         "filename": file.filename,
         "image_size": {"width": image.width, "height": image.height},
         "vision_analysis": analysis,
-        "hardware": get_hardware_snapshot(),
+        "hardware": hw,
     }
 
 
@@ -312,34 +506,39 @@ async def analyze_screenshot(
     include_overlay: bool = Query(default=False),
 ) -> dict:
     image = _safe_open_image(await file.read())
-    with _INFERENCE_LOCK:
-        ocr_result = ocr_engine.analyze_screenshot(image)
-        vision_result = (
-            vision_engine.analyze_image(image, include_overlay=include_overlay)
-            if include_vision
-            else None
-        )
+
+    def _run_sync() -> tuple[dict, dict | None, dict]:
+        with _INFERENCE_LOCK:
+            ocr_res = ocr_engine.analyze_screenshot(image)
+            vis_res = vision_engine.analyze_image(image, include_overlay=include_overlay) if include_vision else None
+        return ocr_res, vis_res, get_hardware_snapshot()
+
+    ocr_result, vision_result, hw = await run_in_threadpool(_run_sync)
     return {
         "filename": file.filename,
         "image_size": {"width": image.width, "height": image.height},
         "ocr_analysis": ocr_result,
         "vision_analysis": vision_result,
-        "hardware": get_hardware_snapshot(),
+        "hardware": hw,
     }
 
 
 @app.post("/api/analyze/audio")
 async def analyze_audio(file: UploadFile = File(...)) -> dict:
     raw = _validate_audio_bytes(await file.read())
-    try:
+
+    def _run_sync() -> tuple[dict, dict]:
         with _INFERENCE_LOCK:
-            analysis = audio_engine.analyze_audio_bytes(raw)
+            return audio_engine.analyze_audio_bytes(raw), get_hardware_snapshot()
+
+    try:
+        analysis, hw = await run_in_threadpool(_run_sync)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Unsupported or unreadable audio format: {exc}")
     return {
         "filename": file.filename,
         "audio_analysis": analysis,
-        "hardware": get_hardware_snapshot(),
+        "hardware": hw,
     }
 
 
@@ -386,6 +585,7 @@ def get_all_benchmarks() -> dict:
         "stress_robustness_1000": _load("stress_robustness_1000.json"),
         "stress_audio_1200": _load("stress_audio_1200.json"),
         "stress_text_agent_1500": _load("stress_text_agent_1500.json"),
+        "independent_tw165_eval": _load("independent_tw165_eval.json"),
         "v21_cross_dataset": _load("v21_cross_dataset_benchmark.json"),
         "w2_vision": _load("w2_vision_benchmark.json"),
         "w3_multimodal": _load("w3_multimodal_benchmark.json"),
@@ -431,7 +631,7 @@ def run_live_demo_preset(preset_id: str) -> dict:
 
     if preset_id == "prosecutor_deepfake":
         img_path = demo_dir / "fake_face.jpg" if (demo_dir / "fake_face.jpg").exists() else (val_dir / "fake_00_lbl0.jpg")
-        pil_img = Image.open(img_path) if img_path.exists() else None
+        pil_img = ImageOps.exif_transpose(Image.open(img_path)) if img_path.exists() else None
         demo_auds = sorted(demo_dir.glob("fake_voice_ai.*")) if demo_dir.exists() else []
         aud_dir = ROOT / "tests" / "samples" / "audio200"
         fallback_auds = sorted(aud_dir.glob("fake_*")) if aud_dir.exists() else []
@@ -464,7 +664,7 @@ def run_live_demo_preset(preset_id: str) -> dict:
             )
     elif preset_id == "benign_family":
         img_path = demo_dir / "real_face.jpg" if (demo_dir / "real_face.jpg").exists() else (val_dir / "real_00_lbl1.jpg")
-        pil_img = Image.open(img_path) if img_path.exists() else None
+        pil_img = ImageOps.exif_transpose(Image.open(img_path)) if img_path.exists() else None
         with _INFERENCE_LOCK:
             result = verification_agent.investigate(
                 image=pil_img,

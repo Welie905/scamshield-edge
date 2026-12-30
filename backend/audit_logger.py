@@ -15,6 +15,17 @@ LOG_PATH = LOGS_DIR / "audit_log.jsonl"
 _LOCK = threading.Lock()
 
 
+def _sanitize_label(text: str, max_len: int = 120) -> str:
+    cleaned = "".join(ch if ch.isprintable() else " " for ch in (text or "")).strip()
+    return cleaned[:max_len]
+
+
+def _csv_safe_cell(val: object) -> object:
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
 def log_investigation_event(
     source: str,
     verdict: dict,
@@ -26,8 +37,8 @@ def log_investigation_event(
     """Append a privacy-preserving structured audit entry (no raw images/audio stored)."""
     entry = {
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "source": source,
-        "input_label": input_label or source,
+        "source": _sanitize_label(source, 48),
+        "input_label": _sanitize_label(input_label or source, 120),
         "risk_score_100": verdict.get("final_risk_score_100"),
         "risk_level": verdict.get("risk_level"),
         "playbook_id": verdict.get("playbook", {}).get("playbook_id"),
@@ -74,7 +85,7 @@ def export_audit_csv() -> str:
     ])
     for ev in events:
         ms = ev.get("modality_scores", {})
-        writer.writerow([
+        row = [
             ev.get("timestamp_utc", ""),
             ev.get("input_label") or ev.get("source", ""),
             ev.get("risk_score_100", ""),
@@ -87,5 +98,6 @@ def export_audit_csv() -> str:
             ms.get("url_risk_100", ""),
             ev.get("latency_ms", ""),
             ev.get("vram_mb", ""),
-        ])
+        ]
+        writer.writerow([_csv_safe_cell(c) for c in row])
     return buf.getvalue()

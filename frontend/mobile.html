@@ -105,8 +105,8 @@
     <div class="hdr-left">
       <div class="badge-se">SE</div>
       <div>
-        <h1>ScamShield Edge 行動端</h1>
-        <p>出門離線可用 × 回家連線電腦加速</p>
+        <h1>ScamShield Edge 區網行動端</h1>
+        <p>已配對家中電腦 GPU 加速（單次 Token 驗證）</p>
       </div>
     </div>
     <button type="button" id="btn-install-pwa" class="btn-mini hidden">安裝到桌面</button>
@@ -172,8 +172,14 @@
     let lastReport165 = "";
     let deferredPrompt = null;
 
-    // Register Offline Service Worker
-    if ("serviceWorker" in navigator) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const pairToken = urlParams.get("token") || "";
+    function authHeaders(extra = {}) {
+      return pairToken ? { ...extra, "X-ScamShield-Token": pairToken } : extra;
+    }
+
+    // Service Worker requires HTTPS or localhost; explain clearly rather than silently pretending LAN HTTP caches offline
+    if ("serviceWorker" in navigator && window.isSecureContext) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
@@ -217,7 +223,7 @@
       try {
         const ctrl = new AbortController();
         setTimeout(() => ctrl.abort(), 1800);
-        const r = await fetch("/api/health", { signal: ctrl.signal });
+        const r = await fetch("/api/health", { signal: ctrl.signal, headers: authHeaders() });
         pcOnline = r.ok;
       } catch {
         pcOnline = false;
@@ -262,14 +268,21 @@
     });
 
     function showResult({ engineTag, isPc, score, level, headline, steps, note, report165 }) {
+      const safeLvl = ["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(level) ? level : "LOW";
       $("m-result").classList.remove("hidden");
       const tagEl = $("m-engine-tag");
       tagEl.className = "pill " + (isPc ? "pill-pc" : "pill-off");
       tagEl.textContent = engineTag;
-      $("m-score-box").className = "score-box " + level;
-      $("m-score").textContent = `${score} / 100 (${level})`;
+      $("m-score-box").className = "score-box " + safeLvl;
+      $("m-score").textContent = `${score} / 100 (${safeLvl})`;
       $("m-headline").textContent = headline;
-      $("m-steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
+      const stepsEl = $("m-steps");
+      stepsEl.textContent = "";
+      for (const s of steps || []) {
+        const li = document.createElement("li");
+        li.textContent = s;
+        stepsEl.appendChild(li);
+      }
       if (note) {
         $("m-note").textContent = note;
         $("m-note").classList.remove("hidden");
@@ -296,7 +309,7 @@
         if (usePc && vid) {
           const fd = new FormData();
           fd.append("file", vid);
-          const r = await fetch("/api/analyze/video", { method: "POST", body: fd });
+          const r = await fetch("/api/analyze/video", { method: "POST", body: fd, headers: authHeaders() });
           if (!r.ok) throw new Error("影片分析失敗");
           const va = (await r.json()).video_analysis;
           showResult({
@@ -314,7 +327,7 @@
           if (img) fd.append("image", img);
           if (txt) fd.append("text", txt);
           fd.append("include_overlay", "false");
-          const r = await fetch("/api/agent/investigate", { method: "POST", body: fd });
+          const r = await fetch("/api/agent/investigate", { method: "POST", body: fd, headers: authHeaders() });
           if (!r.ok) throw new Error("電腦連線鑑識失敗");
           const inv = (await r.json()).investigation;
           const v = inv.verdict;

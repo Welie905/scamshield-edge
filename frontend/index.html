@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScamShield Edge v2.2 — 離線輕量化多模態反詐騙 AI 守護台</title>
+  <title>ScamShield Edge v2.4 — 離線輕量化多模態反詐騙 AI 守護台</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">SE</div>
       <div>
-        <h1>ScamShield Edge <span class="ver-pill">v2.3</span></h1>
-        <p class="subtitle">離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × Agentic AI 自主查證系統</p>
+        <h1>ScamShield Edge <span class="ver-pill">v2.4</span></h1>
+        <p class="subtitle">離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × 動態查證編排系統</p>
       </div>
     </div>
 
@@ -60,7 +60,7 @@
           </div>
 
           <div class="presets-box">
-            <div class="section-label">一鍵實機演練範例（真實本機推論）</div>
+            <div class="section-label">一鍵內建樣本演練（亦歡迎上傳任意手機自拍或截圖實測）</div>
             <div class="preset-buttons">
               <button class="btn-preset danger" data-preset="prosecutor_deepfake">假檢警視訊（假臉＋語音＋話術）</button>
               <button class="btn-preset warn" data-preset="line_investment">LINE 假投資截圖（OCR＋釣魚網址）</button>
@@ -82,9 +82,9 @@
           </div>
 
           <div class="field-group">
-            <label class="section-label" for="input-audio">通話錄音 / 語音訊息（AI 變聲偵測）</label>
+            <label class="section-label" for="input-audio">通話錄音 / LINE 語音訊息（支援 .m4a / .mp3 / .wav / .ogg 變聲輔助預警）</label>
             <div class="file-row">
-              <input type="file" id="input-audio" accept=".wav,.flac,.ogg,audio/*" />
+              <input type="file" id="input-audio" accept=".m4a,.aac,.mp3,.wav,.flac,.ogg,.webm,.amr,audio/*" />
               <button type="button" class="btn-ghost hidden" id="clear-audio">清除</button>
             </div>
           </div>
@@ -346,16 +346,21 @@
   <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="panel-header">
-        <h3>手機掃碼連線｜家庭離線 AI 守護中樞</h3>
-        <button type="button" id="btn-close-qr" class="btn-ghost">關閉</button>
+        <h3>手機區網安全配對｜本機 GPU 加速端</h3>
+        <button type="button" id="btn-close-qr" class="btn-ghost">關閉視窗</button>
       </div>
       <p class="muted" style="margin-bottom:12px;">
-        支援 Android / iOS！掃描下方 QR Code 開啟手機版，可點「加到主畫面」變成獨立手機 App：<strong>在家連 Wi-Fi 自動啟用電腦 GPU 完整版（含影片／語音／OCR）</strong>，<strong>出門開飛航或斷網仍可直接在手機本機離線查證簡訊、釣魚網址與照片訊號</strong>。
+        系統預設僅綁定電腦本機（<code>127.0.0.1</code>）。開啟此視窗時才會動態啟用<strong>隨機單次 Token 驗證區網通道</strong>（且區網端無法讀取您的歷史紀錄）。<br/>
+        • <strong>在家連同一 Wi-Fi</strong>：掃碼即可呼叫本機電腦 GPU 分析影片、LINE 語音與截圖 OCR。<br/>
+        • <strong>出門離線隨身用</strong>：請由手機開啟 HTTPS 隨身離線版 PWA（支援飛航模式話術＋網址初篩）。
       </p>
       <div class="qr-box">
         <img id="qr-img" alt="手機連線 QR Code" />
       </div>
       <div class="qr-url mono" id="qr-url">讀取區網位址中...</div>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center;">
+        <button type="button" id="btn-disable-lan" class="btn-secondary">停止區網配對並撤銷 Token</button>
+      </div>
     </div>
   </div>
 

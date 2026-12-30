@@ -167,7 +167,8 @@
   </div>
 
   <div class="foot">
-    ScamShield Edge 開源防詐專案｜<a href="https://github.com/Welie905/scamshield-edge" target="_blank" rel="noopener">GitHub 專案與 Windows 完整版</a>
+    <div><strong>雙入口架構說明</strong>：本頁為 HTTPS 隨身離線版 PWA（出門開飛航也能查話術與釣魚網址）；回家連 Wi-Fi 時，可於電腦版點擊「手機掃碼行動端」掃描單次 Token QR Code，切換至區網電腦 GPU 完整版（支援 .mp4 影片、語音與截圖 OCR）。</div>
+    <div style="margin-top:6px;">ScamShield Edge 開源防詐專案｜<a href="https://github.com/Welie905/scamshield-edge" target="_blank" rel="noopener">GitHub 專案與 Windows 完整版</a></div>
   </div>
 
   <script src="./mobile_offline_engine.js"></script>
@@ -259,11 +260,18 @@
         if (txtRes) notes.push(`話術＋釣魚網址鑑識耗時 ${txtRes.latency_ms} ms`);
         if (imgRes) notes.push(`照片 ELA 殘差 ${imgRes.ela_mean}、邊界銳利比 ${imgRes.sharpness_ratio} (${imgRes.latency_ms} ms)`);
 
+        const safeLvl = ["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(level) ? level : "LOW";
         $("m-result").classList.remove("hidden");
-        $("m-score-box").className = "score-box " + level;
-        $("m-score").textContent = `${score} / 100 (${level})`;
+        $("m-score-box").className = "score-box " + safeLvl;
+        $("m-score").textContent = `${score} / 100 (${safeLvl})`;
         $("m-headline").textContent = headline;
-        $("m-steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
+        const stepsEl = $("m-steps");
+        stepsEl.textContent = "";
+        for (const s of steps || []) {
+          const li = document.createElement("li");
+          li.textContent = s;
+          stepsEl.appendChild(li);
+        }
         $("m-note").textContent = notes.join("｜");
         $("m-note").classList.remove("hidden");
         lastReport165 = txtRes ? txtRes.report_165 : `ScamShield 手機離線照片初篩：${score}/100`;
