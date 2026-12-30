@@ -236,8 +236,8 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     _add_section_heading(doc, "二、作品功能簡介及特色")
     _add_bullet(doc, "全模態離線鑑識（圖片／錄音／.mp4 影片／文字截圖）：", "除支援人臉照片、通話錄音與繁中 LINE 截圖 OCR 外，內建 .mp4/.webm 視訊影音雙軌鑑識，自動抽幀偵測「時序換臉閃爍異常」並透過內建 ffmpeg 分離音軌執行 AI 變聲雙軌交叉驗證。")
     _add_bullet(doc, "表情強化＋5 幀防抖即時鏡頭與視訊螢幕守護（Live Guard）：", "一鍵開啟攝影機或直接擷取 LINE / Zoom / Google Meet 視訊視窗即時標記人臉真偽；v2.2 直接導入「RAF-DB 表情強化 Meta-Fusion ONNX」、「5 幀中位數防抖平滑」、「動作模糊保護」與「連續 4 幀確認警報」，解決真人嘟嘴與誇張表情誤判，結束監控自動記錄摘要。")
-    _add_bullet(doc, "區網 QR 碼手機行動守護中樞（Zero-Install Mobile PWA）：", "免裝手機 App！長輩或評審手機只要與電腦連同一個 Wi-Fi／熱點，掃描內建 QR Code 即可拍照、傳 LINE 截圖或影片，直接借用本機電腦離線鑑識，資料全程零上雲。")
-    _add_bullet(doc, "Agentic AI 自主查證與商業級獨立桌面軟體：", "動態執行 Plan → Act → Observe → Reflect → Verdict（9 項工具），搭配台灣 165 六大劇本知識庫與一鍵報案摘要；打包為獨立 ScamShieldEdge.exe（無黑框、免 Python、背景零閃窗、支援 Ctrl+V 貼圖、一鍵清除結果、長輩極簡模式與 CSV 稽核匯出）。")
+    _add_bullet(doc, "雙模式離線手機 PWA（Android / iOS 免裝商店即可加到主畫面）：", "掃描內建 QR Code 即可安裝成獨立手機桌面圖示！在家連 Wi-Fi 自動連線本機電腦執行影片／語音／OCR 完整鑑識；出門斷網或開飛航模式仍可透過 Service Worker 於手機本機離線查證台灣 165 話術、釣魚網址與照片數位訊號，實現真正的端端協同（Edge-to-Edge）。")
+    _add_bullet(doc, "Agentic AI 自主查證與獨立 Windows 桌面軟體：", "動態執行 Plan → Act → Observe → Reflect → Verdict（9 項工具），搭配台灣 165 六大劇本知識庫與一鍵報案摘要；打包為獨立 ScamShieldEdge.exe（無黑框、免 Python、背景零閃窗、支援 Ctrl+V 貼圖、一鍵清除結果、長輩極簡模式與 CSV 稽核匯出）。")
 
     # ---- SECTION 3 ----
     _add_section_heading(doc, "三、開發工具與技術（原創表情強化 ONNX 與 10,300 筆跨領域實測）")
@@ -259,7 +259,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
 
     _add_styled_table(
         doc,
-        ["10,300 筆跨領域商業級實測項目（附 95% CI）", "樣本數", "準確率/特異度", "ROC-AUC", "精確率/召回率", "誤報率", "延遲/規模", "關鍵驗證結論"],
+        ["10,300 筆跨領域實戰壓測項目（附 95% CI）", "樣本數", "準確率/特異度", "ROC-AUC", "精確率/召回率", "誤報率", "延遲/規模", "關鍵驗證結論"],
         [
             ["視覺全新 3,000 張未見盲測 (Holdout)", "3,000", f"{h3['accuracy_pct']}% (±{h3['ci95_pct']}%)", f"{h3['roc_auc']}", f"{h3['precision_pct']}% / {h3['recall_pct']}%", f"{h3['fpr_pct']}%", "3.4 KB/+0MB", "大樣本外推誤差 ±1.01%"],
             ["真人七大表情抗誤報盲測 (RAF-DB)", "1,500", f"{ex['after_v22_specificity_pct']}% (±{ex['ci95_pct']}%)", "—", "100% 正常通過", f"{ex['after_v22_fpr_pct']}%", "3.4 KB/+0MB", f"誤報由 {ex['raw_v2_fpr_pct']}% 降至 0%"],

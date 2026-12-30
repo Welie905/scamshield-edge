@@ -507,7 +507,7 @@ async function loadBenchmarks() {
         </table>`;
     }
 
-    // 10,300+ Cross-Domain Commercial Stress Summary Table
+    // 10,300+ Cross-Domain Stress Summary Table
     const stressRows = [];
     if (data.v22_expr_and_holdout3000) {
       const h3 = data.v22_expr_and_holdout3000.holdout_3000_blind;
@@ -621,13 +621,13 @@ async function loadBenchmarks() {
         "零額外顯存完成表情抗誤報強化",
       ]);
       const totalTests = stressRows.reduce((acc, r) => acc + parseInt(String(r[1]).replace(/,/g, ""), 10), 0);
-      $("bench-stress-summary").textContent = `總計 ${totalTests.toLocaleString()} 筆跨領域實機驗證（突破 10,000 筆商業級規模）`;
+      $("bench-stress-summary").textContent = `總計 ${totalTests.toLocaleString()} 筆跨領域實機驗證（突破 10,000 筆規模）`;
       $("bench-stress-table").innerHTML = `
         <table>
           <thead>
             <tr>
               <th>跨領域實戰測試項目</th><th>樣本數</th><th>準確率 / 特異度 (95% CI)</th><th>ROC-AUC</th>
-              <th>Precision / Recall</th><th>誤報率 (FPR)</th><th>延遲 / 規模</th><th>商業級驗證結論</th>
+              <th>Precision / Recall</th><th>誤報率 (FPR)</th><th>延遲 / 規模</th><th>驗證結論</th>
             </tr>
           </thead>
           <tbody>

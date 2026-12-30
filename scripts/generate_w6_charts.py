@@ -114,7 +114,7 @@ def make_chart_2_10k_and_expr(v22: dict, rob1k: dict, aud1200: dict, txt1500: di
     axes[0].spines["right"].set_visible(False)
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
 
-    # Right: 10,300 Multi-Domain Commercial Stress Benchmark Overview
+    # Right: 10,300 Multi-Domain Stress Benchmark Overview
     cats = [
         "視覺盲測\n(3,000張)",
         "真人表情通過\n(1,500張)",
@@ -150,7 +150,7 @@ def make_chart_2_10k_and_expr(v22: dict, rob1k: dict, aud1200: dict, txt1500: di
     axes[1].set_xticklabels(cats, fontsize=8.0)
     axes[1].set_ylim(0, 114)
     axes[1].set_ylabel("百分比 (%)", color=MUTED)
-    axes[1].set_title("10,300 筆跨領域商業級實戰壓測總覽（附 95% 信賴區間）", fontsize=10.4, fontweight="bold", pad=10)
+    axes[1].set_title("10,300 筆跨領域實戰壓測總覽（附 95% 信賴區間）", fontsize=10.4, fontweight="bold", pad=10)
     axes[1].legend(loc="lower right", fontsize=8.0, framealpha=0.95)
     axes[1].spines["top"].set_visible(False)
     axes[1].spines["right"].set_visible(False)

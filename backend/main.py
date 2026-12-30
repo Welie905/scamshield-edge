@@ -1,4 +1,4 @@
-"""ScamShield Edge — Commercial-Grade Offline Multimodal + Agentic AI FastAPI Backend (v2.0)."""
+"""ScamShield Edge — Offline Lightweight Multimodal + Agentic AI FastAPI Backend (v2.3)."""
 
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ MAX_TEXT_CHARS = 20_000
 
 app = FastAPI(
     title="ScamShield Edge API",
-    version="2.0.0",
-    description="Commercial-grade offline lightweight multimodal anti-scam, Meta-Fusion ONNX & Agentic AI verification engine.",
+    version="2.3.0",
+    description="Offline lightweight multimodal anti-scam, Meta-Fusion ONNX & Agentic AI verification engine.",
 )
 
 app.add_middleware(
@@ -112,7 +112,7 @@ def _validate_audio_bytes(raw: bytes) -> bytes:
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "2.2.0",
+        "version": "2.3.0",
         "hardware_profile": profile_to_dict(hardware_profile),
         "agentic_ai": {
             "enabled": True,
@@ -501,3 +501,11 @@ if FRONTEND_DIR.exists():
     @app.get("/mobile")
     def serve_mobile() -> FileResponse:
         return FileResponse(str(FRONTEND_DIR / "mobile.html"))
+
+    @app.get("/sw.js")
+    def serve_sw() -> FileResponse:
+        return FileResponse(str(FRONTEND_DIR / "sw.js"), media_type="application/javascript")
+
+    @app.get("/manifest.json")
+    def serve_manifest() -> FileResponse:
+        return FileResponse(str(FRONTEND_DIR / "manifest.json"), media_type="application/manifest+json")

@@ -1,0 +1,25 @@
+{
+  "name": "ScamShield Edge 行動守護端",
+  "short_name": "ScamShield",
+  "description": "離線多模態反詐騙與台灣 165 自主查證行動端（支援出門完全離線與回家連線電腦雙模式）",
+  "start_url": "/mobile",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

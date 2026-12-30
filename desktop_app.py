@@ -157,7 +157,7 @@ def main() -> None:
     server_holder: dict[str, uvicorn.Server | None] = {"server": None}
 
     window = webview.create_window(
-        title="ScamShield Edge v2.2 — 離線多模態反詐騙 AI 守護軟體",
+        title="ScamShield Edge v2.3 — 離線多模態反詐騙 AI 守護軟體",
         html=SPLASH_HTML,
         width=1380,
         height=880,

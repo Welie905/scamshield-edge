@@ -4,131 +4,358 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <title>ScamShield Edge 行動守護端</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #0b0f17;
       color: #e8eef8;
-      font-family: -apple-system, "Microsoft JhengHei", sans-serif;
-      padding: 16px 16px 40px;
+      font-family: -apple-system, "Microsoft JhengHei", "Segoe UI", sans-serif;
+      padding: 14px 14px 44px;
       line-height: 1.5;
+      max-width: 560px;
+      margin: 0 auto;
     }
     .hdr {
-      display: flex; align-items: center; gap: 10px;
-      margin-bottom: 16px; padding-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; padding-bottom: 10px;
       border-bottom: 1px solid #253247;
     }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
     .badge-se {
-      width: 36px; height: 36px; border-radius: 9px;
+      width: 38px; height: 38px; border-radius: 10px;
       background: #0f2942; border: 1.5px solid #38bdf8;
       color: #34d399; font-weight: 800; display: grid; place-items: center;
+      flex-shrink: 0;
     }
     .hdr h1 { font-size: 1.05rem; }
-    .hdr p { font-size: 0.76rem; color: #8fa1bc; }
+    .hdr p { font-size: 0.74rem; color: #8fa1bc; }
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #121824; border: 1px solid #253247; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 0.8rem;
+    }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.74rem;
+    }
+    .pill-pc { background: rgba(52,211,153,0.16); color: #34d399; border: 1px solid #34d399; }
+    .pill-off { background: rgba(251,191,36,0.16); color: #fbbf24; border: 1px solid #fbbf24; }
+    .btn-mini {
+      background: #182132; border: 1px solid #334563; color: #cbd5e1;
+      border-radius: 7px; padding: 5px 9px; font-size: 0.74rem; cursor: pointer; white-space: nowrap;
+    }
+    .install-banner {
+      background: rgba(14,165,233,0.12); border: 1px solid #38bdf8;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.8rem; color: #bae6fd;
+    }
     .card {
       background: #121824; border: 1px solid #253247;
-      border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
     }
-    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: #cbd5e1; }
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; color: #cbd5e1; }
     input[type="file"], textarea {
       width: 100%; background: #182132; border: 1px solid #2c3c55;
       color: #e8eef8; border-radius: 8px; padding: 10px; font-size: 0.92rem;
-      margin-bottom: 12px;
+      margin-bottom: 11px; font-family: inherit;
+    }
+    .quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .btn-chip {
+      background: #182132; border: 1px solid #2e405d; color: #dbe7f7;
+      border-radius: 8px; padding: 6px 10px; font-size: 0.76rem; cursor: pointer;
     }
     .btn {
-      width: 100%; padding: 14px; border: none; border-radius: 10px;
-      background: #0ea5e9; color: #051320; font-size: 1rem; font-weight: 800;
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: #0ea5e9; color: #051320; font-size: 0.98rem; font-weight: 800;
       cursor: pointer;
     }
     .btn:disabled { opacity: 0.5; }
-    .status { font-size: 0.84rem; color: #94a3b8; margin-top: 8px; text-align: center; }
-    .hidden { display: none; }
+    .status { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; text-align: center; }
+    .hidden { display: none !important; }
     .score-box {
-      text-align: center; padding: 16px; border-radius: 10px; margin-bottom: 12px;
+      text-align: center; padding: 14px; border-radius: 10px; margin-bottom: 12px;
     }
     .CRITICAL, .HIGH { background: rgba(248,113,113,0.16); border: 1.5px solid #f87171; }
     .MEDIUM { background: rgba(251,191,36,0.14); border: 1.5px solid #fbbf24; }
     .LOW { background: rgba(52,211,153,0.14); border: 1.5px solid #34d399; }
-    .big-num { font-size: 2.3rem; font-weight: 800; }
-    .headline { font-size: 1rem; font-weight: 700; margin-top: 6px; }
-    ol { padding-left: 20px; font-size: 0.92rem; margin-top: 8px; }
-    li { margin-bottom: 6px; }
+    .big-num { font-size: 2.1rem; font-weight: 800; }
+    .headline { font-size: 0.96rem; font-weight: 700; margin-top: 5px; }
+    .res-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    ol { padding-left: 20px; font-size: 0.88rem; margin-top: 6px; }
+    li { margin-bottom: 5px; }
     .sub-lbl { font-size: 0.78rem; color: #38bdf8; font-weight: 700; margin-top: 10px; }
+    .note-box {
+      font-size: 0.78rem; color: #94a3b8; background: #182132;
+      border-radius: 8px; padding: 8px 10px; margin-top: 8px;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-sec {
+      flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #334563;
+      background: #182132; color: #e2e8f0; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="hdr">
-    <div class="badge-se">SE</div>
-    <div>
-      <h1>ScamShield Edge 行動守護端</h1>
-      <p>區網離線連線中樞｜資料留存家裡電腦絕不上雲端</p>
+    <div class="hdr-left">
+      <div class="badge-se">SE</div>
+      <div>
+        <h1>ScamShield Edge 行動端</h1>
+        <p>出門離線可用 × 回家連線電腦加速</p>
+      </div>
     </div>
+    <button type="button" id="btn-install-pwa" class="btn-mini hidden">安裝到桌面</button>
+  </div>
+
+  <div class="mode-bar">
+    <div>
+      <span id="mode-pill" class="pill pill-off">偵測連線中...</span>
+    </div>
+    <button type="button" id="btn-toggle-offline" class="btn-mini">切換純離線模式</button>
+  </div>
+
+  <div id="ios-hint" class="install-banner hidden">
+    <span>點瀏覽器選單「加入主畫面」，出門開飛航也能當獨立 App 離線查詐騙！</span>
+    <button type="button" id="btn-dismiss-hint" class="btn-mini">知道了</button>
   </div>
 
   <div class="card">
-    <label for="m-img">1. 拍照或上傳 LINE 截圖 / 人臉照片</label>
+    <label>快速一鍵測試（離線也可用）</label>
+    <div class="quick-row">
+      <button type="button" class="btn-chip" data-sample="gov">假檢警話術</button>
+      <button type="button" class="btn-chip" data-sample="phi">假監理罰單釣魚</button>
+      <button type="button" class="btn-chip" data-sample="ok">正版銀行通知</button>
+    </div>
+
+    <label for="m-txt">1. 貼上可疑簡訊／LINE 對話／網址</label>
+    <textarea id="m-txt" rows="3" placeholder="貼上收到的簡訊、對話文字或可疑連結..."></textarea>
+
+    <label for="m-img">2. 拍照或選取截圖／人臉照片</label>
     <input type="file" id="m-img" accept="image/*" />
 
-    <label for="m-vid">2. 或上傳可疑視訊影片 (.mp4)</label>
-    <input type="file" id="m-vid" accept="video/*" />
+    <div id="vid-wrap">
+      <label for="m-vid">3. 可疑視訊影片 (.mp4，需連線家中電腦)</label>
+      <input type="file" id="m-vid" accept="video/*" />
+    </div>
 
-    <label for="m-txt">3. 或貼上可疑簡訊／網址</label>
-    <textarea id="m-txt" rows="3" placeholder="貼上收到的簡訊或對話文字..."></textarea>
-
-    <button id="m-go" class="btn">立即離線 AI 鑑識</button>
+    <button id="m-go" class="btn">立即開始離線防詐鑑識</button>
     <div id="m-status" class="status"></div>
   </div>
 
   <div id="m-result" class="card hidden">
+    <div class="res-hdr">
+      <span id="m-engine-tag" class="pill pill-off">--</span>
+      <button type="button" id="m-clear" class="btn-mini">清除結果</button>
+    </div>
     <div id="m-score-box" class="score-box">
       <div id="m-score" class="big-num">--</div>
       <div id="m-headline" class="headline">--</div>
     </div>
     <div class="sub-lbl">立即防禦建議</div>
     <ol id="m-steps"></ol>
+    <div id="m-note" class="note-box hidden"></div>
+    <div class="btn-row">
+      <button type="button" id="m-copy-165" class="btn-sec">複製 165 報案摘要</button>
+    </div>
   </div>
 
+  <script src="/static/mobile_offline_engine.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
+    let pcOnline = false;
+    let forceOffline = false;
+    let lastReport165 = "";
+    let deferredPrompt = null;
+
+    // Register Offline Service Worker
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    // Android Chrome PWA Install Prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      $("btn-install-pwa").classList.remove("hidden");
+    });
+    $("btn-install-pwa").addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $("btn-install-pwa").classList.add("hidden");
+    });
+
+    // Show subtle install hint if not already running as installed standalone App
+    if (!window.matchMedia("(display-mode: standalone)").matches) {
+      $("ios-hint").classList.remove("hidden");
+    }
+    $("btn-dismiss-hint").addEventListener("click", () => $("ios-hint").classList.add("hidden"));
+
+    function refreshModeUI() {
+      const usePc = pcOnline && !forceOffline;
+      const pill = $("mode-pill");
+      if (usePc) {
+        pill.className = "pill pill-pc";
+        pill.textContent = "已連線家中電腦加速（全功能）";
+        $("btn-toggle-offline").textContent = "切換純手機離線";
+        $("vid-wrap").classList.remove("hidden");
+      } else {
+        pill.className = "pill pill-off";
+        pill.textContent = forceOffline ? "手動純手機離線模式（飛航可用）" : "手機完全離線模式（無須電腦）";
+        $("btn-toggle-offline").textContent = pcOnline ? "切回電腦加速" : "重新偵測電腦";
+        $("vid-wrap").classList.add("hidden");
+      }
+    }
+
+    async function checkPcHub() {
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 1800);
+        const r = await fetch("/api/health", { signal: ctrl.signal });
+        pcOnline = r.ok;
+      } catch {
+        pcOnline = false;
+      }
+      refreshModeUI();
+    }
+
+    $("btn-toggle-offline").addEventListener("click", async () => {
+      if (!pcOnline) {
+        await checkPcHub();
+      } else {
+        forceOffline = !forceOffline;
+        refreshModeUI();
+      }
+    });
+
+    const SAMPLES = {
+      gov: "我是台北地檢署檢察官，你涉嫌洗錢案偵查不公開，千萬不能告訴家人，請立刻把存款轉到安全監管帳戶01234567890123！",
+      phi: "【監理服務網】您有一筆交通罰單逾期未繳，請今日內點此驗證繳納 http://mvdis-tw.top/pay 否則將凍結帳戶。",
+      ok: "【國泰世華銀行】消費通知：您的尾號8821信用卡於全聯福利中心刷卡NT$680元，如有疑問請洽官網 https://www.cathaybk.com.tw",
+    };
+    document.querySelectorAll(".btn-chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        $("m-txt").value = SAMPLES[b.dataset.sample] || "";
+      });
+    });
+
+    $("m-clear").addEventListener("click", () => {
+      $("m-result").classList.add("hidden");
+      $("m-status").textContent = "已清除結果。";
+    });
+
+    $("m-copy-165").addEventListener("click", async () => {
+      if (!lastReport165) return;
+      try {
+        await navigator.clipboard.writeText(lastReport165);
+        $("m-copy-165").textContent = "已複製！";
+        setTimeout(() => ($("m-copy-165").textContent = "複製 165 報案摘要"), 1600);
+      } catch {
+        $("m-copy-165").textContent = "請手動長按複製";
+      }
+    });
+
+    function showResult({ engineTag, isPc, score, level, headline, steps, note, report165 }) {
+      $("m-result").classList.remove("hidden");
+      const tagEl = $("m-engine-tag");
+      tagEl.className = "pill " + (isPc ? "pill-pc" : "pill-off");
+      tagEl.textContent = engineTag;
+      $("m-score-box").className = "score-box " + level;
+      $("m-score").textContent = `${score} / 100 (${level})`;
+      $("m-headline").textContent = headline;
+      $("m-steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
+      if (note) {
+        $("m-note").textContent = note;
+        $("m-note").classList.remove("hidden");
+      } else {
+        $("m-note").classList.add("hidden");
+      }
+      lastReport165 = report165 || headline;
+    }
+
     $("m-go").addEventListener("click", async () => {
       const img = $("m-img").files[0];
       const vid = $("m-vid").files[0];
       const txt = $("m-txt").value.trim();
       if (!img && !vid && !txt) {
-        $("m-status").textContent = "請先拍照／選截圖／選影片，或貼上文字。";
+        $("m-status").textContent = "請先貼上可疑文字、選取截圖／照片，或上傳影片。";
         return;
       }
+
+      const usePc = pcOnline && !forceOffline;
       $("m-go").disabled = true;
-      $("m-status").textContent = "正在由本機 AI 引擎離線鑑識中...";
+      $("m-status").textContent = usePc ? "正在透過家中電腦本機 GPU 深度鑑識中..." : "正在手機本機 100% 離線鑑識中...";
+
       try {
-        let data;
-        if (vid) {
+        if (usePc && vid) {
           const fd = new FormData();
           fd.append("file", vid);
           const r = await fetch("/api/analyze/video", { method: "POST", body: fd });
           if (!r.ok) throw new Error("影片分析失敗");
-          const j = await r.json();
-          const va = j.video_analysis;
-          $("m-result").classList.remove("hidden");
-          $("m-score-box").className = "score-box " + va.risk_level;
-          $("m-score").textContent = `${va.overall_risk_score_100} / 100 (${va.risk_level})`;
-          $("m-headline").textContent = `影片共抽測 ${va.frames_analyzed} 幀｜視覺 ${va.visual_risk_100}｜音軌 ${va.audio_risk_100 ?? "無音軌"}`;
-          $("m-steps").innerHTML = "<li>若視訊疑似換臉，請改撥原本存好的親友電話反查。</li><li>切勿在視訊通話中直接匯款或提供驗證碼。</li>";
-        } else {
+          const va = (await r.json()).video_analysis;
+          showResult({
+            engineTag: "電腦 GPU 影片雙軌引擎",
+            isPc: true,
+            score: va.overall_risk_score_100,
+            level: va.risk_level,
+            headline: `抽測 ${va.frames_analyzed} 幀｜視覺 ${va.visual_risk_100}｜音軌 ${va.audio_risk_100 ?? "無"}`,
+            steps: ["若視訊疑似換臉，請改撥原本存好的親友電話反查。", "切勿在視訊通話中直接匯款或提供驗證碼。"],
+            note: `耗時 ${va.total_latency_ms} ms（資料僅留存家中電腦區網）`,
+            report165: `ScamShield 影片鑑識風險 ${va.overall_risk_score_100}/100 (${va.risk_level})`,
+          });
+        } else if (usePc) {
           const fd = new FormData();
           if (img) fd.append("image", img);
           if (txt) fd.append("text", txt);
           fd.append("include_overlay", "false");
           const r = await fetch("/api/agent/investigate", { method: "POST", body: fd });
-          if (!r.ok) throw new Error("鑑識失敗");
-          data = await r.json();
-          const v = data.investigation.verdict;
-          $("m-result").classList.remove("hidden");
-          $("m-score-box").className = "score-box " + v.risk_level;
-          $("m-score").textContent = `${v.final_risk_score_100} / 100 (${v.risk_level})`;
-          $("m-headline").textContent = v.headline_zh;
-          $("m-steps").innerHTML = v.playbook.defense_steps_zh.map((s) => `<li>${s}</li>`).join("");
+          if (!r.ok) throw new Error("電腦連線鑑識失敗");
+          const inv = (await r.json()).investigation;
+          const v = inv.verdict;
+          showResult({
+            engineTag: `電腦 GPU 完整引擎 (${inv.total_agent_latency_ms} ms)`,
+            isPc: true,
+            score: v.final_risk_score_100,
+            level: v.risk_level,
+            headline: v.headline_zh,
+            steps: v.playbook.defense_steps_zh,
+            note: `命中劇本：${v.playbook.name_zh}`,
+            report165: v.report_165_copy_text,
+          });
+        } else {
+          // 100% On-Device Mobile Offline Engine (works in Airplane Mode!)
+          let txtRes = txt ? window.ScamShieldOffline.analyzeTextOffline(txt) : null;
+          let imgRes = img ? await window.ScamShieldOffline.analyzeImageOffline(img) : null;
+
+          let score = txtRes ? txtRes.final_risk_score_100 : 0;
+          if (imgRes) score = Math.max(score, imgRes.signal_risk_100);
+          const level = score >= 75 ? "CRITICAL" : score >= 50 ? "HIGH" : score >= 25 ? "MEDIUM" : "LOW";
+          const headline = txtRes
+            ? txtRes.headline_zh
+            : `照片數位訊號初篩分數 ${imgRes.signal_risk_100} / 100`;
+          const steps = txtRes
+            ? txtRes.steps_zh
+            : ["目前為手機本機數位訊號初篩；回家連線電腦可啟用 28 維深度人臉鑑識與繁中截圖 OCR。"];
+          const notes = [];
+          if (txtRes) notes.push(`話術＋網址離線鑑識耗時 ${txtRes.latency_ms} ms`);
+          if (imgRes) notes.push(`照片 ELA 訊號殘差 ${imgRes.ela_mean}、邊界銳利比 ${imgRes.sharpness_ratio} (${imgRes.latency_ms} ms)`);
+
+          showResult({
+            engineTag: "手機本機離線引擎（零網路）",
+            isPc: false,
+            score,
+            level,
+            headline,
+            steps,
+            note: notes.join("｜"),
+            report165: txtRes ? txtRes.report_165 : `ScamShield 手機離線照片初篩：${score}/100`,
+          });
         }
         $("m-status").textContent = "鑑識完成！";
       } catch (e) {
@@ -137,6 +364,8 @@
         $("m-go").disabled = false;
       }
     });
+
+    checkPcHub();
   </script>
 </body>
 </html>
