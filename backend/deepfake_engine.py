@@ -25,6 +25,7 @@ from PIL import Image, ImageOps
 from backend.face_detector import YuNetFaceDetector, build_forensic_overlay_b64
 from backend.forensic_features import extract_forensic_features
 from backend.paths import MODELS_DIR
+from backend.risk_scale import prob_to_risk_level
 
 RESAMPLE_MAP = {
     0: Image.Resampling.NEAREST,
@@ -50,8 +51,29 @@ def _center_crop_85(img: Image.Image) -> Image.Image:
     return img.crop((dx, dy, max(dx + 1, w - dx), max(dy + 1, h - dy)))
 
 
+def _resolve_onnx_candidates(model_dir: Path, requested: str, prefer_gpu: bool) -> list[Path]:
+    """Return ordered existing valid ONNX model files, avoiding ConvInteger INT8 on pure CPU."""
+    if not prefer_gpu and "int8" in requested.lower():
+        order = ["model_fp16.onnx", "model.onnx", requested]
+    elif prefer_gpu:
+        order = [requested, "model_fp16.onnx", "model_int8.onnx", "model.onnx"]
+    else:
+        order = [requested, "model_fp16.onnx", "model.onnx"]
+
+    seen: set[str] = set()
+    candidates: list[Path] = []
+    for name in order:
+        if name in seen:
+            continue
+        seen.add(name)
+        p = model_dir / name
+        if p.exists() and p.stat().st_size >= 1024:
+            candidates.append(p)
+    return candidates
+
+
 class OnnxForensicClassifier:
-    """Config-driven ONNX Vision Transformer classifier supporting FP32, FP16, and INT8."""
+    """Config-driven ONNX Vision Transformer classifier supporting FP32, FP16, and INT8 with safe fallback."""
 
     def __init__(
         self,
@@ -62,39 +84,69 @@ class OnnxForensicClassifier:
         fake_index_override: int | None = None,
     ):
         self.model_dir = model_dir
-        self.model_path = model_dir / onnx_filename
-        if not self.model_path.exists():
-            raise FileNotFoundError(f"ONNX model not found: {self.model_path}")
-
-        self.model_tag = model_tag or f"{model_dir.name}/{onnx_filename}"
-        self.file_size_mb = round(self.model_path.stat().st_size / (1024 * 1024), 2)
+        available = ort.get_available_providers()
+        use_dml = prefer_gpu and ("DmlExecutionProvider" in available)
+        candidates = _resolve_onnx_candidates(model_dir, onnx_filename, prefer_gpu=use_dml)
+        if not candidates:
+            raise FileNotFoundError(f"ONNX model not found in {model_dir} (requested {onnx_filename})")
 
         with open(model_dir / "config.json", "r", encoding="utf-8") as fh:
             self.config = json.load(fh)
         with open(model_dir / "preprocessor_config.json", "r", encoding="utf-8") as fh:
             self.preproc = json.load(fh)
 
-        available = ort.get_available_providers()
-        if prefer_gpu and "DmlExecutionProvider" in available:
-            providers = ["DmlExecutionProvider", "CPUExecutionProvider"]
-        else:
-            providers = ["CPUExecutionProvider"]
+        self.session = None
+        self.model_path = candidates[0]
+        last_err: Exception | None = None
 
-        opts = ort.SessionOptions()
-        if providers[0] == "CPUExecutionProvider":
-            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
-        else:
-            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        # 1. Try primary hardware provider (DirectML GPU or CPU)
+        if use_dml:
+            for cand in candidates:
+                try:
+                    opts = ort.SessionOptions()
+                    opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+                    self.session = ort.InferenceSession(
+                        str(cand),
+                        sess_options=opts,
+                        providers=["DmlExecutionProvider", "CPUExecutionProvider"],
+                    )
+                    self.model_path = cand
+                    break
+                except Exception as exc:
+                    last_err = exc
 
-        try:
-            self.session = ort.InferenceSession(str(self.model_path), sess_options=opts, providers=providers)
-        except Exception:
-            fallback_fp32 = model_dir / "model.onnx"
-            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
-            target_path = fallback_fp32 if fallback_fp32.exists() else self.model_path
-            self.model_path = target_path
-            self.file_size_mb = round(self.model_path.stat().st_size / (1024 * 1024), 2)
-            self.session = ort.InferenceSession(str(self.model_path), sess_options=opts, providers=["CPUExecutionProvider"])
+        # 2. Safe CPU fallback across CPU-compatible ONNX variants (FP16 / FP32)
+        if self.session is None:
+            cpu_candidates = _resolve_onnx_candidates(model_dir, onnx_filename, prefer_gpu=False)
+            for cand in cpu_candidates:
+                for opt_lvl in (
+                    ort.GraphOptimizationLevel.ORT_ENABLE_BASIC,
+                    ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
+                ):
+                    try:
+                        opts = ort.SessionOptions()
+                        opts.graph_optimization_level = opt_lvl
+                        self.session = ort.InferenceSession(
+                            str(cand),
+                            sess_options=opts,
+                            providers=["CPUExecutionProvider"],
+                        )
+                        self.model_path = cand
+                        break
+                    except Exception as exc:
+                        last_err = exc
+                if self.session is not None:
+                    break
+
+        if self.session is None:
+            raise RuntimeError(f"Failed to initialize ONNX session in {model_dir}: {last_err}")
+
+        actual_name = self.model_path.name
+        if model_tag and onnx_filename in model_tag and actual_name != onnx_filename:
+            self.model_tag = model_tag.replace(onnx_filename, actual_name)
+        else:
+            self.model_tag = model_tag or f"{model_dir.name}/{actual_name}"
+        self.file_size_mb = round(self.model_path.stat().st_size / (1024 * 1024), 2)
         self.active_provider = self.session.get_providers()[0]
 
         inp = self.session.get_inputs()[0]
@@ -211,13 +263,7 @@ class DualDeepfakeEngine:
 
     @staticmethod
     def _risk_level(score: float) -> str:
-        if score >= 0.80:
-            return "CRITICAL"
-        if score >= 0.60:
-            return "HIGH"
-        if score >= 0.35:
-            return "MEDIUM"
-        return "LOW"
+        return prob_to_risk_level(score)
 
     def metadata(self) -> dict:
         return {
@@ -275,6 +321,7 @@ class DualDeepfakeEngine:
     def analyze_live_frame(self, image: Image.Image) -> dict:
         """Real-time frame inspection (~70-100 ms) using Expression-Hardened Meta-Fusion ONNX + motion-blur guard."""
         t0 = time.perf_counter()
+        image = ImageOps.exif_transpose(image)
         faces = self.face_detector.detect(image)
         out_faces: list[dict] = []
         for idx, face in enumerate(faces):
@@ -316,6 +363,7 @@ class DualDeepfakeEngine:
 
     def analyze_image(self, image: Image.Image, include_overlay: bool = True) -> dict:
         t_total = time.perf_counter()
+        image = ImageOps.exif_transpose(image)
         min_side = min(image.width, image.height)
         is_high_res = min_side >= 384
 

@@ -23,6 +23,7 @@ PROD_MODEL_FILES = [
     "deepfake_v2/config.json",
     "deepfake_v2/preprocessor_config.json",
     "deepfake_v2/model_fp16.onnx",
+    "deepfake_v2/model_int8.onnx",
     "community_forensics/config.json",
     "community_forensics/preprocessor_config.json",
     "community_forensics/model_fp16.onnx",
@@ -68,6 +69,9 @@ def main() -> None:
         "--hidden-import", "backend.lan_qr",
         "--hidden-import", "backend.ocr_engine",
         "--hidden-import", "backend.paths",
+        "--hidden-import", "backend.risk_scale",
+        "--hidden-import", "backend.text_normalizer",
+        "--hidden-import", "backend.url_forensics",
         "--hidden-import", "backend.video_engine",
         str(ROOT / "desktop_app.py"),
     ]

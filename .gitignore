@@ -12,6 +12,7 @@ logs/
 build/
 dist/
 *.spec
+!ScamShieldEdge.spec
 *.pdf
 *.docx
 .env

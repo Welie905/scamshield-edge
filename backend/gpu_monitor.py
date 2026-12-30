@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
+import time
 from dataclasses import asdict, dataclass
 
 import psutil
@@ -12,6 +14,9 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 
 
 _CACHED_WMI_GPU_NAME: str | None = None
 _CACHED_WMI_VRAM_MB: float = 0.0
+_SNAPSHOT_LOCK = threading.Lock()
+_LAST_SNAPSHOT: dict | None = None
+_LAST_SNAPSHOT_TS: float = 0.0
 
 
 def _detect_windows_gpu_once() -> tuple[str, float]:
@@ -73,8 +78,14 @@ class HardwareSnapshot:
     ram_percent: float
 
 
-def get_hardware_snapshot() -> dict:
-    """Query live GPU VRAM (NVIDIA via nvidia-smi, AMD/Intel via cached WMI) + system RAM."""
+def get_hardware_snapshot(ttl_sec: float = 2.5, force_refresh: bool = False) -> dict:
+    """Query live GPU VRAM (NVIDIA via cached nvidia-smi, AMD/Intel via Registry) + system RAM."""
+    global _LAST_SNAPSHOT, _LAST_SNAPSHOT_TS
+    now = time.monotonic()
+    with _SNAPSHOT_LOCK:
+        if not force_refresh and _LAST_SNAPSHOT is not None and (now - _LAST_SNAPSHOT_TS) < ttl_sec:
+            return dict(_LAST_SNAPSHOT)
+
     vm = psutil.virtual_memory()
     gpu_name = ""
     vram_used = 0.0
@@ -118,4 +129,8 @@ def get_hardware_snapshot() -> dict:
         ram_total_gb=round(vm.total / (1024**3), 2),
         ram_percent=round(vm.percent, 1),
     )
-    return asdict(snap)
+    res = asdict(snap)
+    with _SNAPSHOT_LOCK:
+        _LAST_SNAPSHOT = res
+        _LAST_SNAPSHOT_TS = time.monotonic()
+    return dict(res)
