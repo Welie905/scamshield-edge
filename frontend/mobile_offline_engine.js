@@ -325,7 +325,7 @@ window.ScamShieldOffline = (function () {
         ? `高風險詐騙警示！疑似【${matchedPb ? matchedPb.name : "釣魚網站／詐騙訊息"}】`
         : level === "MEDIUM"
         ? "偵測到部分可疑特徵，請先透過官方管道查證"
-        : "目前未發現高風險詐騙話術或釣魚網址";
+        : "沒有發現明顯問題，但不代表一定安全";
 
     const steps = matchedPb
       ? matchedPb.steps

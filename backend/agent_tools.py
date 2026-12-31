@@ -106,6 +106,21 @@ TW_165_PLAYBOOKS: list[dict] = [
 ]
 
 
+# Used when something looks wrong but no known script matched, so the advice never contradicts the warning.
+UNCONFIRMED_PLAYBOOK = {
+    "matched": False,
+    "playbook_id": "UNCONFIRMED",
+    "name_zh": "可疑，但還無法確定是哪一種手法",
+    "attack_stage_zh": "內容有可疑的地方，但不符合已知的固定手法，需要你再查證。",
+    "predicted_next_move_zh": "對方接下來若催你付款、要驗證碼、要你保密或安裝軟體，就很可能是詐騙。",
+    "defense_steps_zh": [
+        "先不要付款、不要提供驗證碼或證件，也不要點對方給的連結。",
+        "用你原本就有的電話或官方網站聯絡對方，不要用訊息裡提供的號碼。",
+        "拿不定主意就撥 165 詢問，或先和家人討論。",
+    ],
+}
+
+
 def match_165_playbook_tool(
     matched_categories: list[str],
     vision_risk: float,

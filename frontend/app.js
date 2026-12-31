@@ -14,6 +14,8 @@ function escapeHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
+const LEVEL_ZH = { CRITICAL: "極高風險", HIGH: "高風險", MEDIUM: "可疑，請查證", LOW: "沒有明顯問題" };
+
 function safeRiskLevel(lvl) {
   return VALID_RISK_LEVELS.has(lvl) ? lvl : "LOW";
 }
@@ -139,7 +141,7 @@ function renderVideoAnalysis(data) {
   $("vid-verdict-card").className = `panel verdict-card level-${vLvl}`;
   $("vid-score").textContent = va.overall_risk_score_100;
   const badge = $("vid-badge");
-  badge.textContent = vLvl;
+  badge.textContent = LEVEL_ZH[vLvl];
   badge.className = `risk-badge ${vLvl}`;
   $("vid-filename").textContent = `影片：${va.filename}（${va.duration_sec}s）`;
   $("vid-latency").textContent = `${va.total_latency_ms} ms`;
@@ -197,16 +199,27 @@ function renderInvestigation(data) {
   const card = $("verdict-card");
   const vLvl = safeRiskLevel(v.risk_level);
   card.className = `panel verdict-card level-${vLvl}`;
+  card.scrollIntoView({ block: "start" });
 
   $("verdict-score").textContent = v.final_risk_score_100;
   const badge = $("verdict-badge");
-  badge.textContent = vLvl;
+  badge.textContent = LEVEL_ZH[vLvl];
   badge.className = `risk-badge ${vLvl}`;
 
   $("verdict-pattern").textContent = v.attack_pattern_zh;
   $("verdict-latency").textContent = `${inv.total_agent_latency_ms} ms`;
   $("verdict-headline").textContent = v.headline_zh;
-  $("verdict-playbook-name").textContent = `命中劇本：${v.playbook.name_zh}（${v.playbook.playbook_id}）`;
+  $("verdict-playbook-name").textContent = v.risk_level === "LOW" ? "" : `可能的手法：${v.playbook.name_zh}`;
+
+  const reasons = v.evidence_bullets_zh || [];
+  $("verdict-reasons-wrap").classList.toggle("hidden", reasons.length === 0);
+  $("verdict-reasons").replaceChildren(
+    ...reasons.map((reason) => {
+      const li = document.createElement("li");
+      li.textContent = reason;
+      return li;
+    })
+  );
 
   const audDetail = inv.details && inv.details.audio;
   const audNote =
@@ -214,10 +227,10 @@ function renderInvestigation(data) {
       ? ` (${audDetail.analyzed_duration_sec}s/${audDetail.duration_sec}s)`
       : "";
   const modDefs = [
-    ["影像偽造 (Vision)", mods.vision_risk_100],
-    [`語音輔助訊號${audNote}`, mods.audio_risk_100],
-    ["話術解析 (Text/OCR)", mods.text_risk_100],
-    ["網域鑑識 (URL)", mods.url_risk_100],
+    ["圖片（僅供參考）", mods.vision_risk_100],
+    [`語音（僅供參考）${audNote}`, mods.audio_risk_100],
+    ["文字內容", mods.text_risk_100],
+    ["網址", mods.url_risk_100],
   ];
   $("modality-strip").innerHTML = modDefs
     .map(([name, val]) => {
@@ -227,6 +240,7 @@ function renderInvestigation(data) {
     .join("");
 
   const vision = inv.details.vision;
+  $("vision-panel").classList.toggle("hidden", !vision);
   if (vision && vision.forensic_overlay_png_b64) {
     $("vision-mode-tag").textContent = `${vision.resolution_mode} · ${vision.total_latency_ms} ms`;
   } else {
@@ -250,7 +264,7 @@ function renderInvestigation(data) {
     $("face-list").innerHTML = "";
   }
 
-  $("playbook-id-tag").textContent = v.playbook.playbook_id;
+  $("playbook-id-tag").textContent = v.playbook.matched ? v.playbook.playbook_id : "";
   $("pb-stage").textContent = v.playbook.attack_stage_zh;
   $("pb-next").textContent = v.playbook.predicted_next_move_zh;
   const stepsEl = $("pb-steps");
@@ -313,7 +327,7 @@ async function runCustomInvestigation() {
   if (textVal) fd.append("text", textVal);
   fd.append("include_overlay", "true");
 
-  setBusy(true, "Agentic AI 正在本機執行多模態自主查證...");
+  setBusy(true, "正在檢查，請稍候...");
   try {
     const res = await fetch("/api/agent/investigate", { method: "POST", body: fd });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -892,7 +906,7 @@ window.addEventListener("paste", (e) => {
       const file = item.getAsFile();
       if (file) {
         handleImageSelect(file);
-        $("run-status").textContent = "已從剪貼簿貼上截圖！點擊「啟動 Agentic AI 全面鑑識」即可分析。";
+        $("run-status").textContent = "已從剪貼簿貼上截圖！按「開始檢查」即可分析。";
         e.preventDefault();
         break;
       }

@@ -55,17 +55,17 @@
         <!-- LEFT: INPUT WORKBENCH -->
         <aside class="panel input-panel">
           <div class="panel-header">
-            <h2>1. 輸入可疑素材</h2>
+            <h2>貼上或上傳可疑內容</h2>
             <span class="hint">圖 / 音 / 影片 / 文字</span>
           </div>
 
-          <div class="presets-box">
-            <div class="section-label">一鍵內建樣本演練（亦歡迎上傳任意手機自拍或截圖實測）</div>
-            <div class="preset-buttons">
-              <button class="btn-preset danger" data-preset="prosecutor_deepfake">假檢警視訊（假臉＋語音＋話術）</button>
-              <button class="btn-preset warn" data-preset="line_investment">LINE 假投資截圖（OCR＋釣魚網址）</button>
-              <button class="btn-preset safe" data-preset="benign_family">正常家人對話（抗誤報對照）</button>
-            </div>
+          <div class="field-group">
+            <label class="section-label" for="input-text">可疑簡訊 / 聊天對話 / 網址貼上</label>
+            <textarea
+              id="input-text"
+              rows="3"
+              placeholder="例如：【監理服務網】您有一筆罰單逾期未繳，請點此驗證 http://mvdis-tw.top/pay 否則將凍結帳戶..."
+            ></textarea>
           </div>
 
           <div class="field-group">
@@ -97,26 +97,26 @@
             </div>
           </div>
 
-          <div class="field-group">
-            <label class="section-label" for="input-text">可疑簡訊 / 聊天對話 / 網址貼上</label>
-            <textarea
-              id="input-text"
-              rows="3"
-              placeholder="例如：【監理服務網】您有一筆罰單逾期未繳，請點此驗證 http://mvdis-tw.top/pay 否則將凍結帳戶..."
-            ></textarea>
-          </div>
-
           <button id="btn-investigate" class="btn-primary">
-            啟動 Agentic AI 全面鑑識
+            開始檢查
           </button>
           <p class="status-line" id="run-status"></p>
+
+          <div class="presets-box">
+            <div class="section-label">一鍵內建樣本演練（亦歡迎上傳任意手機自拍或截圖實測）</div>
+            <div class="preset-buttons">
+              <button class="btn-preset danger" data-preset="prosecutor_deepfake">假檢警視訊（假臉＋語音＋話術）</button>
+              <button class="btn-preset warn" data-preset="line_investment">LINE 假投資截圖（OCR＋釣魚網址）</button>
+              <button class="btn-preset safe" data-preset="benign_family">正常家人對話（抗誤報對照）</button>
+            </div>
+          </div>
         </aside>
 
         <!-- RIGHT: FORENSIC VERDICT & AGENT TRACE -->
         <section class="results-col">
           <div class="panel empty-state" id="empty-state">
-            <h2>等待素材輸入</h2>
-            <p>請在左側上傳可疑圖片、語音、.mp4 視訊影片或貼上簡訊文字，或直接點擊上方「一鍵實機演練範例」，系統將於本機離線執行多模態鑑識與 Agentic AI 自主查證。</p>
+            <h2>還沒有檢查結果</h2>
+            <p>貼上可疑訊息，或上傳圖片、語音、影片，再按「開始檢查」。檢查全程在這台電腦上進行，資料不會上傳。</p>
           </div>
 
           <!-- VIDEO DUAL-TRACK RESULT VIEW -->
@@ -153,7 +153,7 @@
               </div>
               <div class="panel">
                 <div class="panel-header">
-                  <h3>逐幀時序風險曲線（換臉閃爍偵測）</h3>
+                  <h3>影片各時間點的可疑程度（僅供參考）</h3>
                   <span class="hint mono" id="vid-flicker-tag">--</span>
                 </div>
                 <div id="vid-timeline" class="timeline-bars"></div>
@@ -182,6 +182,11 @@
                 </div>
               </div>
 
+              <div id="verdict-reasons-wrap" style="margin:16px 0;">
+                <h3>為什麼這樣判斷</h3>
+                <ul id="verdict-reasons" class="defense-list"></ul>
+              </div>
+
               <div class="modality-strip" id="modality-strip"></div>
             </div>
 
@@ -189,7 +194,26 @@
             <div class="grid-two">
               <div class="panel">
                 <div class="panel-header">
-                  <h3>視覺異常熱力圖 &amp; 人臉鑑定</h3>
+                  <h3>現在該怎麼做</h3>
+                  <span class="hint mono" id="playbook-id-tag">--</span>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">目前狀況</div>
+                  <p id="pb-stage">--</p>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">對方接下來可能會</div>
+                  <p id="pb-next">--</p>
+                </div>
+                <div class="playbook-block">
+                  <div class="pb-label">請照這樣做</div>
+                  <ol id="pb-steps" class="defense-list"></ol>
+                </div>
+              </div>
+
+              <div class="panel" id="vision-panel">
+                <div class="panel-header">
+                  <h3>圖片檢查（僅供參考）</h3>
                   <span class="hint mono" id="vision-mode-tag">--</span>
                 </div>
                 <div id="heatmap-wrap" class="heatmap-wrap">
@@ -197,31 +221,12 @@
                 </div>
                 <div id="face-list" class="face-list"></div>
               </div>
-
-              <div class="panel">
-                <div class="panel-header">
-                  <h3>台灣 165 劇本拆解與防禦建議</h3>
-                  <span class="hint mono" id="playbook-id-tag">--</span>
-                </div>
-                <div class="playbook-block">
-                  <div class="pb-label">目前攻擊階段</div>
-                  <p id="pb-stage">--</p>
-                </div>
-                <div class="playbook-block">
-                  <div class="pb-label">推演詐騙集團下一步</div>
-                  <p id="pb-next">--</p>
-                </div>
-                <div class="playbook-block">
-                  <div class="pb-label">立即防禦行動清單</div>
-                  <ol id="pb-steps" class="defense-list"></ol>
-                </div>
-              </div>
             </div>
 
             <!-- AGENT TRACE TIMELINE -->
             <div class="panel pro-only">
               <div class="panel-header">
-                <h3>Agentic AI 自主查證推理軌跡（Plan → Act → Observe → Reflect → Verdict）</h3>
+                <h3>查證步驟紀錄（Plan → Act → Observe → Reflect → Verdict）</h3>
                 <span class="hint mono" id="trace-count">0 步驟</span>
               </div>
               <div id="agent-trace" class="trace-list"></div>
@@ -334,7 +339,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>Agentic AI 五大台灣真實情境驗證（通過率 100%）</h2>
+          <h2>五個示範情境的流程檢查</h2>
           <span class="hint mono" id="bench-w4-pass">--</span>
         </div>
         <div id="bench-w4-table" class="table-wrap"></div>

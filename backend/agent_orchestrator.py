@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from backend.agent_tools import inspect_urls_tool, match_165_playbook_tool
+from backend.agent_tools import UNCONFIRMED_PLAYBOOK, inspect_urls_tool, match_165_playbook_tool
 from backend.audio_engine import AudioDeepfakeEngine
 from backend.deepfake_engine import DualDeepfakeEngine
 from backend.ocr_engine import OfflineOcrEngine
@@ -276,8 +276,8 @@ class ScamVerificationAgent:
                 f"話術風險 {text_res['text_risk_score_100']}/100，命中類別：{', '.join(cats) if cats else '無'}；抽出網址 {len(text_res['urls'])} 個、電話 {len(text_res['phone_numbers'])} 組、疑似帳號 {len(text_res['possible_bank_accounts'])} 組。",
                 dt,
             )
-            if text_res["semantic_suspicious"]:
-                evidence_bullets.append("整段話的意思和常見詐騙很像，請先用你自己查到的電話或官方管道確認，再決定要不要照做。")
+            if text_res["semantic_suspicious"] and not text_res["matched_categories"]:
+                evidence_bullets.append("這段話的意思和常見詐騙很像，雖然沒有用到固定的詐騙用詞。")
             for c in text_res["matched_categories"]:
                 evidence_bullets.append(
                     f"命中【{c['label_zh']}】話術特徵：{', '.join(c['matched_keywords'][:4])}"
@@ -380,15 +380,20 @@ class ScamVerificationAgent:
         final_score, attack_pattern, amp_notes = self._fuse_multimodal_risk(v_score, a_score, t_score, u_score)
         verdict_level = self._risk_level(final_score)
         evidence_bullets.extend(amp_notes)
+        if verdict_level != "LOW" and not playbook["matched"]:
+            playbook = UNCONFIRMED_PLAYBOOK
+            if text_res and text_res["matched_categories"]:
+                trick = text_res["matched_categories"][0]["label_zh"]
+                playbook = {**UNCONFIRMED_PLAYBOOK, "name_zh": trick, "attack_stage_zh": f"內容符合這種手法：{trick}。"}
 
         if verdict_level == "CRITICAL":
             headline_zh = f"⚠️ 極高風險詐騙警報！高度疑似【{playbook['name_zh']}】，請立即停止匯款與互動！"
         elif verdict_level == "HIGH":
             headline_zh = f"🚨 高風險警示！偵測到明顯異常特徵（{playbook['name_zh']}），請先掛斷並向 165 或親友反查。"
         elif verdict_level == "MEDIUM":
-            headline_zh = "⚡ 中度風險提醒：發現部分可疑或聲紋異常跡象，涉及金錢或個資前務必再次核實對方身分。"
+            headline_zh = "⚡ 這則內容可疑。付錢或給資料之前，請先向對方本人或官方查證。"
         else:
-            headline_zh = "✅ 目前判定為低風險，未發現明顯 AI 偽造或高風險詐騙話術。"
+            headline_zh = "沒有發現明顯問題，但不代表一定安全。對方若要錢、要驗證碼，請先查證。"
 
         report_165_text = self._build_165_report_text(
             verdict_level=verdict_level,
