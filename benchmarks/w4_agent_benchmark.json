@@ -4,12 +4,13 @@
   "total": 5,
   "hardware": {
     "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
-    "vram_used_mb": 732.0,
+    "vram_used_mb": 1481.0,
     "vram_total_mb": 4096.0,
-    "vram_percent": 17.9,
-    "ram_used_gb": 12.87,
+    "vram_percent": 36.2,
+    "vram_telemetry_supported": true,
+    "ram_used_gb": 14.0,
     "ram_total_gb": 15.42,
-    "ram_percent": 83.4
+    "ram_percent": 90.8
   },
   "scenarios": [
     {
@@ -23,7 +24,7 @@
       "attack_pattern_zh": "多模態深度偽造複合詐騙（AI 假影音＋詐騙話術／釣魚）",
       "agent_steps": 7,
       "tools_chain": [
-        "agent_planner",
+        "policy_orchestrator_planner",
         "vision_deepfake_detector",
         "screenshot_ocr_extractor",
         "audio_deepfake_detector",
@@ -31,7 +32,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 1182.12
+      "latency_ms": 2301.06
     },
     {
       "scenario_id": "S2_FAKE_INVESTMENT_SCREENSHOT",
@@ -44,7 +45,7 @@
       "attack_pattern_zh": "社交工程話術／釣魚網站詐騙",
       "agent_steps": 8,
       "tools_chain": [
-        "agent_planner",
+        "policy_orchestrator_planner",
         "vision_deepfake_detector",
         "screenshot_ocr_extractor",
         "text_scam_analyzer",
@@ -53,7 +54,7 @@
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 2093.28
+      "latency_ms": 2874.12
     },
     {
       "scenario_id": "S3_PHISHING_SMS_MVDIS",
@@ -66,33 +67,33 @@
       "attack_pattern_zh": "社交工程話術／釣魚網站詐騙",
       "agent_steps": 5,
       "tools_chain": [
-        "agent_planner",
+        "policy_orchestrator_planner",
         "text_scam_analyzer",
         "domain_url_inspector",
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 1.31
+      "latency_ms": 3.34
     },
     {
       "scenario_id": "S4_BENIGN_REAL_FAMILY",
       "description_zh": "正常真實人臉＋一般家庭晚餐對話（抗誤報測試）",
       "passed": true,
-      "final_risk_score_100": 0.6,
+      "final_risk_score_100": 2.7,
       "risk_level": "LOW",
       "playbook_id": "NONE",
       "playbook_name_zh": "未命中已知高風險詐騙劇本",
       "attack_pattern_zh": "低風險／未見明確詐騙複合特徵",
       "agent_steps": 6,
       "tools_chain": [
-        "agent_planner",
+        "policy_orchestrator_planner",
         "vision_deepfake_detector",
         "screenshot_ocr_extractor",
         "text_scam_analyzer",
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 481.31
+      "latency_ms": 712.04
     },
     {
       "scenario_id": "S5_OFFICIAL_TW_GOV_WHITELIST",
@@ -105,13 +106,13 @@
       "attack_pattern_zh": "低風險／未見明確詐騙複合特徵",
       "agent_steps": 5,
       "tools_chain": [
-        "agent_planner",
+        "policy_orchestrator_planner",
         "text_scam_analyzer",
         "domain_url_inspector",
         "tw165_playbook_matcher",
         "multimodal_verdict_synthesizer"
       ],
-      "latency_ms": 0.38
+      "latency_ms": 0.5
     }
   ]
 }

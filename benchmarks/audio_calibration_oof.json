@@ -1,22 +1,25 @@
 {
-  "dataset": "garystafford/deepfake-audio-detection",
-  "n_clips": 200,
+  "dataset": "garystafford/deepfake-audio-detection (1,200 clips: 600 YouTube human + 600 ElevenLabs/Polly/Kokoro/Hume AI)",
+  "n_clips": 1200,
   "cv_folds": 5,
+  "calibration_policy": "Strict 5-Fold Stratified OOF Low-FPR Anti-Scam Operating Point (target FPR <= 10%)",
   "oof_metrics": {
-    "accuracy_pct": 78.0,
-    "precision_pct": 73.33,
-    "recall_pct": 88.0,
-    "fpr_pct": 32.0,
-    "f1_pct": 80.0,
-    "roc_auc": 0.8847,
-    "tp": 88,
-    "tn": 68,
-    "fp": 32,
-    "fn": 12
+    "total": 1200,
+    "tp": 468,
+    "tn": 545,
+    "fp": 55,
+    "fn": 132,
+    "accuracy_pct": 84.42,
+    "ci95_pct": 2.05,
+    "precision_pct": 89.48,
+    "recall_pct": 78.0,
+    "fpr_pct": 9.17,
+    "f1_pct": 83.35,
+    "roc_auc": 0.9
   },
   "platt_calibration": {
-    "logit_diff_formula": "logit[0] - logit[1]",
-    "slope": 1.486761,
-    "intercept": -3.049831
+    "logit_diff_formula": "0.50 * mean(logit[0]-logit[1]) + 0.50 * max(logit[0]-logit[1])",
+    "slope": 3.3072,
+    "intercept": -8.2136
   }
 }

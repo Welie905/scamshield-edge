@@ -329,12 +329,14 @@ class DualDeepfakeEngine:
             crop_gray = cv2.cvtColor(np.asarray(crop.convert("RGB"), dtype=np.uint8), cv2.COLOR_RGB2GRAY)
             sharpness = float(cv2.Laplacian(crop_gray, cv2.CV_32F).var())
             is_blurred = sharpness < 38.0
+            face_area_ratio = (face.bbox[2] * face.bbox[3]) / float(max(1, image.width * image.height))
+            target_crop = image if (face_area_ratio >= 0.18 or max(image.width, image.height) <= 320) else crop
 
             if self.meta_fusion_session is not None:
-                mf = self.predict_face_meta(crop)
+                mf = self.predict_face_meta(target_crop)
                 raw_fp = float(mf["meta_fake_prob"])
             else:
-                res = self.face_specialist.predict(_center_crop_85(crop) if min(crop.width, crop.height) >= 120 else crop)
+                res = self.face_specialist.predict(_center_crop_85(target_crop) if min(target_crop.width, target_crop.height) >= 120 else target_crop)
                 raw_fp = float(res["fake_prob"])
 
             fp = raw_fp * 0.72 if (is_blurred and raw_fp < 0.88) else raw_fp

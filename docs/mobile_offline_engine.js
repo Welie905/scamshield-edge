@@ -247,6 +247,10 @@ window.ScamShieldOffline = (function () {
       if (spoofHits.length > 0) {
         risk += 36;
         reasons.push(`疑似仿冒知名品牌關鍵字 (${spoofHits[0]})`);
+        if (tokens.some((t) => ["secure", "security", "verify", "login", "auth", "pay", "bill", "check", "update", "vip", "claim", "track"].includes(t))) {
+          risk += 24;
+          reasons.push("偽冒品牌結合釣魚誘導字詞");
+        }
       }
       const regLabel = extractRegLabel(host);
       for (const d of OFFICIAL_DOMAINS) {

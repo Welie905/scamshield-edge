@@ -71,6 +71,12 @@ TOKEN_BRAND_KEYWORDS: set[str] = {
 # Subset of token keywords that are common global English words and require compound phishing tokens or risky TLD
 GENERIC_GLOBAL_TOKENS: set[str] = {"post", "gov", "line", "etc"}
 
+# Common phishing lure tokens hyphenated onto spoofed brand names (e.g. cathay-secure.info, esun-verify.ru)
+PHISHING_LURE_HOST_TOKENS: set[str] = {
+    "secure", "security", "verify", "login", "auth", "pay", "bill", "check",
+    "update", "vip", "claim", "apply", "subsidy", "help", "renew", "unlock", "cancel", "track",
+}
+
 # File extensions excluded when matching bare `word.ext` without `http://` or `/path`
 _NON_DOMAIN_EXTENSIONS: set[str] = {
     "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "ico",
@@ -268,6 +274,10 @@ def inspect_urls_tool(urls: list[str]) -> dict:
             risk += 34.0
             uniq_hits = list(dict.fromkeys(spoofed_hits))
             flags.append(f"非官方網域卻夾帶機構／品牌關鍵字 ({', '.join(uniq_hits[:3])})，高度疑似仿冒站")
+            lure_hits = sorted(token_set & PHISHING_LURE_HOST_TOKENS)
+            if lure_hits:
+                risk += 24.0
+                flags.append(f"偽冒品牌網域結合釣魚誘導字詞 ({', '.join(lure_hits[:2])})")
 
         # 9. Typo-squatting Levenshtein check against protected Taiwan domains
         typo_matched = False

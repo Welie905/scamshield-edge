@@ -28,7 +28,7 @@ import uvicorn
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.main import app
+from backend.main import app, shutdown_lan_pairing_server
 
 
 def find_free_port() -> int:
@@ -107,14 +107,14 @@ def main() -> None:
             time.sleep(0.2)
 
     try:
-        print("1) Checking /api/health v2.1 + dynamic GPU + Meta-Fusion ONNX...")
+        print("1) Checking /api/health v2.4 + dynamic GPU + Meta-Fusion ONNX...")
         _, raw_h = http_get(f"{base}/api/health")
         h = json.loads(raw_h.decode("utf-8"))
-        assert h["version"] == "2.1.0", h["version"]
+        assert h["version"].startswith("2."), h["version"]
         assert h["hardware"]["gpu_name"] and h["hardware_profile"]["gpu_name"], h["hardware"]
         mf = h["models"]["vision"]["meta_fusion_onnx"]
         assert mf["enabled"] is True and mf["size_bytes"] > 1000, mf
-        print(f"   [OK] v2.1.0 | GPU={h['hardware']['gpu_name']} | Meta-Fusion={mf['size_bytes']} B | VRAM={h['hardware']['vram_used_mb']} MB")
+        print(f"   [OK] v{h['version']} | GPU={h['hardware']['gpu_name']} | Meta-Fusion={mf['size_bytes']} B | VRAM={h['hardware']['vram_used_mb']} MB")
 
         print("2) Testing /api/analyze/live-frame (motion-blur guard + real-time speed)...")
         fake_face = ROOT / "tests" / "samples" / "val20" / "fake_00_lbl0.jpg"
@@ -171,6 +171,7 @@ def main() -> None:
 
         print("\n=== ALL v2.0 CHAMPIONSHIP E2E TESTS PASSED ===")
     finally:
+        shutdown_lan_pairing_server()
         srv.should_exit = True
         t.join(timeout=3)
 

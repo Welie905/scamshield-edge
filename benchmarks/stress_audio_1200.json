@@ -1,21 +1,34 @@
 {
   "dataset": "garystafford/deepfake-audio-detection (1,200 real clips: 600 YouTube human + 600 Modern AI)",
+  "eval_protocol": "Strict 5-Fold Stratified Out-Of-Fold Low-FPR Calibration (Zero Data Leakage)",
   "decoded_clips": 1200,
   "decode_errors": 0,
-  "ci95_pct": 2.44,
-  "avg_latency_ms": 170.95,
+  "ci95_pct": 2.05,
+  "avg_latency_ms": 327.66,
+  "platt_slope": 3.3072,
+  "platt_intercept": -8.2136,
   "direct_metrics": {
     "total": 1200,
-    "tp": 562,
-    "tn": 340,
-    "fp": 260,
-    "fn": 38,
-    "accuracy_pct": 75.17,
-    "ci95_pct": 2.44,
-    "precision_pct": 68.37,
-    "recall_pct": 93.67,
-    "fpr_pct": 43.33,
-    "f1_pct": 79.04,
-    "roc_auc": 0.8993
+    "tp": 468,
+    "tn": 545,
+    "fp": 55,
+    "fn": 132,
+    "accuracy_pct": 84.42,
+    "ci95_pct": 2.05,
+    "precision_pct": 89.48,
+    "recall_pct": 78.0,
+    "fpr_pct": 9.17,
+    "f1_pct": 83.35,
+    "roc_auc": 0.9
+  },
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_used_mb": 1409.0,
+    "vram_total_mb": 4096.0,
+    "vram_percent": 34.4,
+    "vram_telemetry_supported": true,
+    "ram_used_gb": 14.29,
+    "ram_total_gb": 15.42,
+    "ram_percent": 92.6
   }
 }

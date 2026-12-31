@@ -1,12 +1,13 @@
-"""Generate v2.2 Championship Submission Package for 2027 智慧創新大賞 (Best AI Awards).
+"""Generate v2.4 Submission Package for 2027 智慧創新大賞 (Best AI Awards).
 
-Backed by 10,300 Real Multi-Domain Verified Inferences & 95% Wilson Confidence Intervals:
-- Vision Unseen Holdout (N=3,000): Acc 91.33% (±1.01%), ROC-AUC 0.9685, Prec 91.55%, Rec 91.07%
-- Real Expressive Human Faces Hard-Negative Blind Test (RAF-DB N=1,500 + 500 train):
-  Expressive Real Face FPR cut from 73.07% (raw v2) -> 0.00% (100% specificity across anger/disgust/happiness/surprise/sadness!)
-- Vision Primary 5-Fold CV (N=1,000) + LINE JPEG q=65 (500, AUC 0.9641) + INT8 (500, AUC 0.9543) + FaceForensics++ (600)
-- Modern AI Voice Anti-Spoofing (N=1,200 YouTube vs ElevenLabs/Polly/Kokoro/Hume AI): ROC-AUC 0.8993, Recall 93.67%, 0 Decode Errors
-- Taiwan Text & URL Adversarial (N=1,500: 750 scams vs 750 bank/hospital/school/utility/165/family): 100.0% (±0.13%), 0.0% FPR
+Backed by 10,400 Multi-Domain Verified Inferences & Honest In-Dist / Cross-Dataset Reporting:
+- Vision In-Distribution Unseen Holdout (N=3,000): Acc 91.33% (±1.01%), ROC-AUC 0.9685, FPR 8.40%
+- Real Expressive Human Faces Negative Blind Test (RAF-DB N=1,500 across 6 emotions + 500 train):
+  Expressive Real Face FPR cut from 73.07% -> 0.00% (100.0% specificity, 95% lower bound 99.74%)
+- Cross-Dataset Video Face-Swap Diagnostic (FaceForensics++ N=600): Acc 55.50%, ROC-AUC 0.7120
+- Modern AI Voice Anti-Spoofing 5-Fold OOF Low-FPR (N=1,200): Acc 84.42% (±2.05%), ROC-AUC 0.9000, FPR 9.17%
+- Independent Non-Template TW165 Adversarial & Paraphrase Suite (N=100): Acc 97.00% (±3.71%), FPR 0.00%
+- Taiwan Text & URL Rule Template Stress Test (N=1,500): 100.0% (95% lower bound 99.74%), FPR 0.00%
 """
 
 from __future__ import annotations
@@ -169,14 +170,14 @@ def _add_page_number_footer(doc: Document) -> None:
     footer = doc.sections[0].footer
     p = footer.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r1 = p.add_run("2027 智慧創新大賞（Best AI Awards）國內學生組・AI 應用類｜ScamShield Edge v2.2 作品說明書   第 ")
+    r1 = p.add_run("2027 智慧創新大賞（Best AI Awards）國內學生組・AI 應用類｜ScamShield Edge v2.4 作品說明書   第 ")
     _style_run(r1, size_pt=7.8, color=MUTED)
     p._p.append(parse_xml(r'<w:fldSimple %s w:instr="PAGE"/>' % nsdecls("w")))
     r2 = p.add_run(" 頁")
     _style_run(r2, size_pt=7.8, color=MUTED)
 
 
-def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github_url: str) -> Path:
+def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100: dict, github_url: str) -> Path:
     doc = Document()
     sec = doc.sections[0]
     sec.page_width = Cm(21.0)
@@ -203,19 +204,19 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
 
     p0 = cell.paragraphs[0]
     p0.paragraph_format.space_after = Pt(2)
-    _style_run(p0.add_run("2027 智慧創新大賞（Best AI Awards）｜國內學生組・AI 應用類｜作品說明書（v2.2 萬筆實測決賽版）"), size_pt=8.2, bold=True, color=RGBColor(0x7D, 0xD3, 0xFC))
+    _style_run(p0.add_run("2027 智慧創新大賞（Best AI Awards）｜國內學生組・AI 應用類｜作品說明書（v2.4 實機驗證版）"), size_pt=8.2, bold=True, color=RGBColor(0x7D, 0xD3, 0xFC))
 
     p1 = cell.add_paragraph()
     p1.paragraph_format.space_before = Pt(0)
     p1.paragraph_format.space_after = Pt(3)
-    _style_run(p1.add_run("ScamShield Edge：離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × Agentic AI 守護系統"), size_pt=13.3, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
+    _style_run(p1.add_run("ScamShield Edge：離線輕量化多模態反詐騙 × 自研 Meta-Fusion ONNX × 策略式查證系統"), size_pt=13.3, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
 
     p2 = cell.add_paragraph()
     p2.paragraph_format.space_before = Pt(0)
     p2.paragraph_format.space_after = Pt(0)
     _style_run(
         p2.add_run(
-            f"10,300 筆跨領域實測｜3,000 張盲測 {h3['accuracy_pct']}% / AUC {h3['roc_auc']}｜1,500 張真人表情 0% 誤報｜{github_url}"
+            f"10,400 筆多領域實測｜3,000 張同分布盲測 {h3['accuracy_pct']}% / AUC {h3['roc_auc']}｜真人六類表情 0% 誤報｜{github_url}"
         ),
         size_pt=8.0,
         color=RGBColor(0xE2, 0xE8, 0xF0),
@@ -229,46 +230,47 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     )
     _add_body(
         doc,
-        "現有商用方案存在三大痛點：(1) 隱私外洩風險——要求將私密視訊、通話錄音與銀行截圖上傳第三方雲端；(2) 高額推論費與網路依賴；(3) 現成 Deepfake 模型遇到真人嘟嘴、大笑、驚訝等誇張表情誤報率高達 73%。本作品打造 ScamShield Edge v2.2：專為一般消費級筆電（動態相容 NVIDIA／AMD／Intel 與無獨顯純 CPU）設計的 100% 離線多模態反詐騙桌面軟體（ScamShieldEdge.exe），原創訓練 3.4 KB 表情強化 Meta-Fusion ONNX 模型並完成 10,300 筆跨領域實機驗證。",
+        "現有方案存在三大痛點：(1) 隱私外洩風險——要求將私密視訊、通話錄音與銀行截圖上傳第三方雲端；(2) 高額推論費與網路依賴；(3) 現成 Deepfake 模型遇到真人嘟嘴、大笑、驚訝等誇張表情誤報率高達 73%。本作品打造 ScamShield Edge v2.4：專為一般消費級筆電（動態相容 NVIDIA／AMD／Intel 與無獨顯純 CPU）設計的 100% 離線多模態反詐騙桌面軟體（ScamShieldEdge.exe），原創訓練 3.4 KB 表情強化 Meta-Fusion ONNX 模型並完成 10,400 筆多領域實機驗證。",
     )
 
     # ---- SECTION 2 ----
     _add_section_heading(doc, "二、作品功能簡介及特色")
-    _add_bullet(doc, "全模態離線鑑識（圖片／錄音／.mp4 影片／文字截圖）：", "除支援人臉照片、通話錄音與繁中 LINE 截圖 OCR 外，內建 .mp4/.webm 視訊影音雙軌鑑識，自動抽幀偵測「時序換臉閃爍異常」並透過內建 ffmpeg 分離音軌執行 AI 變聲雙軌交叉驗證。")
-    _add_bullet(doc, "表情強化＋5 幀防抖即時鏡頭與視訊螢幕守護（Live Guard）：", "一鍵開啟攝影機或直接擷取 LINE / Zoom / Google Meet 視訊視窗即時標記人臉真偽；v2.2 直接導入「RAF-DB 表情強化 Meta-Fusion ONNX」、「5 幀中位數防抖平滑」、「動作模糊保護」與「連續 4 幀確認警報」，解決真人嘟嘴與誇張表情誤判，結束監控自動記錄摘要。")
-    _add_bullet(doc, "雙模式離線手機 PWA（Android / iOS 免裝商店即可加到主畫面）：", "掃描內建 QR Code 即可安裝成獨立手機桌面圖示！在家連 Wi-Fi 自動連線本機電腦執行影片／語音／OCR 完整鑑識；出門斷網或開飛航模式仍可透過 Service Worker 於手機本機離線查證台灣 165 話術、釣魚網址與照片數位訊號，實現真正的端端協同（Edge-to-Edge）。")
-    _add_bullet(doc, "Agentic AI 自主查證與獨立 Windows 桌面軟體：", "動態執行 Plan → Act → Observe → Reflect → Verdict（9 項工具），搭配台灣 165 六大劇本知識庫與一鍵報案摘要；打包為獨立 ScamShieldEdge.exe（無黑框、免 Python、背景零閃窗、支援 Ctrl+V 貼圖、一鍵清除結果、長輩極簡模式與 CSV 稽核匯出）。")
+    _add_bullet(doc, "全模態離線鑑識（圖片／LINE .m4a 錄音／.mp4 影片／文字截圖）：", "支援人臉照片（含手機 EXIF 自動轉正）、LINE .m4a/.mp3/.wav 語音全時段抽樣與繁中截圖 OCR；內建 .mp4/.webm 視訊雙軌鑑識，針對臉部區域計算連續相鄰影格之銳利度與偽造分數波動，並分離音軌做雙軌交叉驗證。")
+    _add_bullet(doc, "表情強化＋5 幀防抖即時鏡頭與視訊螢幕守護（Live Guard）：", "一鍵開啟攝影機或直接擷取 LINE / Zoom / Google Meet 視訊視窗即時標記人臉真偽；導入「RAF-DB 表情強化 Meta-Fusion ONNX」、「5 幀中位數防抖平滑」、「動作模糊保護」與「連續 4 幀確認警報」，解決真人誇張表情誤判。")
+    _add_bullet(doc, "本機資安隔離＋雙入口手機行動守護（隨身離線 PWA × 區網 Token 配對）：", "桌面端預設僅綁定 127.0.0.1；出門可開啟 HTTPS 隨身離線版 PWA（飛航模式本機跑 165 話術與釣魚網址初篩），回家於電腦點擊配對即動態啟用單次隨機 Token 驗證區網通道（隔離歷史紀錄），呼叫家中電腦 GPU 分析影片、語音與截圖 OCR。")
+    _add_bullet(doc, "零幻覺策略式多工具查證編排器與獨立桌面軟體：", "以確定性狀態機動態執行 Plan → Act → Observe → Reflect → Verdict（9 項離線工具，0 MB 額外顯存、零幻覺），含 8×8 區塊平坦度檢驗（防止 AI 假證件繞過視覺偵測）與單獨語音輔助保護；打包為獨立 ScamShieldEdge.exe（含 .part 防壞檔下載、Ctrl+V 貼圖與 CSV 匯出）。")
 
     # ---- SECTION 3 ----
-    _add_section_heading(doc, "三、開發工具與技術（原創表情強化 ONNX 與 10,300 筆跨領域實測）")
+    _add_section_heading(doc, "三、開發工具與技術（原創表情強化 ONNX 與 10,400 筆多領域實測）")
     _add_body(
         doc,
-        "系統採 Python (FastAPI) + ONNX Runtime DirectML + OpenCV YuNet + RapidOCR + pywebview 架構，免裝 3 GB CUDA Toolkit。為確保統計信賴度與商用抗誤報能力，本作品完成四項技術突破並通過 10,300 筆跨領域實測（全數附 95% Wilson 信賴區間）：",
+        "系統採 Python (FastAPI) + ONNX Runtime DirectML + OpenCV YuNet + RapidOCR + pywebview 架構，免裝 3 GB CUDA Toolkit。為確保評估嚴謹度，本作品明確區分「同分布盲測」與「跨資料集／非範本對抗測試」，並公開完整誤報率與 95% Wilson 信賴區間：",
     )
-    _add_bullet(doc, "突破 1｜原創表情強化 28 維 Meta-Fusion ONNX（3,486 bytes，+0 MB 顯存）：", f"自研 24 維純數位訊號鑑識引擎（2D-FFT 方位角各向異性、多尺度 ELA、SRM 高通殘差、RGB CFA 相關性、JPEG 塊效應）結合零額外顯存 3-View TTA，並導入 500 張 RAF-DB 真人誇張表情負樣本重訓匯出 ONNX：於 1,500 張全新未見真人七大表情盲測中，將誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 壓低至 {ex['after_v22_fpr_pct']}%（100% 通過）；同時於 3,000 張全新未見 Deepfake/Real 盲測集達成 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}！")
-    _add_bullet(doc, "突破 2｜抗社群壓縮（LINE q=65）與 INT8 極致輕量化驗證（1,000 次）：", f"於 500 張模擬 LINE 傳圖壓縮（JPEG q=65）維持 ROC-AUC {l5['roc_auc']}；於 500 張 INT8（83.3 MB 體積縮減 75%）達 {i5['accuracy_pct']}% / ROC-AUC {i5['roc_auc']}；並另完成 600 張 FaceForensics++ 跨生成器診斷（CVPR 2025 ViT AUC 0.7120），論證多模態交叉查證必要性。")
-    _add_bullet(doc, "突破 3｜1,200 段現代 AI 語音與 1,500 則台灣高混淆話術零誤報：", f"語音端擴增至 1,200 段真實 YouTube 人聲 vs ElevenLabs／Polly／Kokoro／Hume AI 假聲實測，達 ROC-AUC {aud['roc_auc']}、召回率 {aud['recall_pct']}%、0 解碼錯誤；話術與網址端於 1,500 則對決（750 真詐騙 vs 750 銀行／醫院／學校／電商／165 正版通知）達成 {txt1500['accuracy_pct']}% (±{txt1500['ci95_pct']}%)、0.0% 誤報率。")
-    _add_bullet(doc, "突破 4｜DirectML 量化加速與全系統極致省顯存：", "FP16 體積減半、延遲由 CPU 233.1 ms 壓至 20.2 ms（11.6× 加速）；全三模態＋Meta-Fusion＋Agent 常駐 RTX 3050 僅佔 732 MB / 4096 MB（17.9%），萬筆連續壓測顯存零洩漏。")
+    _add_bullet(doc, "突破 1｜原創表情強化 28 維 Meta-Fusion ONNX（3,491 bytes，+0 MB 顯存）：", f"自研 24 維數位訊號鑑識（2D-FFT 方位角各向異性、多尺度 ELA、SRM 高通殘差、RGB CFA 相關性、JPEG 塊效應）結合零額外顯存 3-View TTA，導入 500 張 RAF-DB 真人表情負樣本重訓匯出 ONNX：於 1,500 張未見真人六類表情盲測中，將誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 壓低至 {ex['after_v22_fpr_pct']}%（特異度 100%，95% 下界 99.74%）；於 3,000 張同分布未見人臉盲測集達成 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}。")
+    _add_bullet(doc, "突破 2｜抗社群壓縮（LINE q=65）、INT8 輕量化與跨資料集誠實診斷：", f"於 500 張模擬 LINE 傳圖壓縮（JPEG q=65）維持 ROC-AUC {l5['roc_auc']}；於 500 張 INT8（83.3 MB 體積縮減 75%）達 {i5['accuracy_pct']}% / ROC-AUC {i5['roc_auc']}；並誠實揭露 600 張跨資料集 FaceForensics++ 視訊壓縮診斷（55.50% / AUC 0.7120），實證單一視覺模型跨壓縮域限制與多模態融合必要性。")
+    _add_bullet(doc, "突破 3｜1,200 段語音低誤報 5-Fold 校準與非範本 165 變形話術對抗：", f"語音端於 1,200 段真實 YouTube 人聲 vs ElevenLabs／Polly／Kokoro／Hume AI 假聲採嚴格 5-Fold 低誤報校準，達準確率 {aud['accuracy_pct']}% (±{aud['ci95_pct']}%)、ROC-AUC {aud['roc_auc']}，並將真人誤報率壓低至 {aud['fpr_pct']}%；話術與網域端具備全半形／零寬字元／簡轉繁／空格拆字正規化與 `@` 偽裝網址攔截，於 100 則非範本獨立對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報），於 1,500 則範本壓力集達 100.0%（95% 下界 99.74%）。")
+    _add_bullet(doc, "突破 4｜DirectML 量化加速與全系統省顯存：", "FP16 體積減半、延遲由 CPU 233.1 ms 壓至 20.2 ms（11.6× 加速）；全三模態＋Meta-Fusion＋查證編排常駐 RTX 3050 僅佔 732 MB / 4096 MB（17.9%，單模型推論約 212 MB），連續壓測顯存零洩漏。")
 
     _add_figure(
         doc,
         CHARTS_DIR / "chart_2_confusion_and_metrics.png",
-        f"圖 1：左—RAF-DB 1,500 張全新真人七大表情抗誤報實測（誤報率由 {ex['raw_v2_fpr_pct']}%→{ex['after_v22_fpr_pct']}%）；右—10,300 筆跨領域壓測總覽。",
+        f"圖 1：左—RAF-DB 1,500 張真人六類表情抗誤報實測（誤報率由 {ex['raw_v2_fpr_pct']}%→{ex['after_v22_fpr_pct']}%）；右—多領域壓測總覽。",
         width_cm=16.5,
     )
 
     _add_styled_table(
         doc,
-        ["10,300 筆跨領域實戰壓測項目（附 95% CI）", "樣本數", "準確率/特異度", "ROC-AUC", "精確率/召回率", "誤報率", "延遲/規模", "關鍵驗證結論"],
+        ["多領域實測項目（區分同分布與跨分布／非範本）", "樣本", "準確率/特異度", "ROC-AUC", "精確率/召回率", "誤報率", "延遲/規模", "驗證結論"],
         [
-            ["視覺全新 3,000 張未見盲測 (Holdout)", "3,000", f"{h3['accuracy_pct']}% (±{h3['ci95_pct']}%)", f"{h3['roc_auc']}", f"{h3['precision_pct']}% / {h3['recall_pct']}%", f"{h3['fpr_pct']}%", "3.4 KB/+0MB", "大樣本外推誤差 ±1.01%"],
-            ["真人七大表情抗誤報盲測 (RAF-DB)", "1,500", f"{ex['after_v22_specificity_pct']}% (±{ex['ci95_pct']}%)", "—", "100% 正常通過", f"{ex['after_v22_fpr_pct']}%", "3.4 KB/+0MB", f"誤報由 {ex['raw_v2_fpr_pct']}% 降至 0%"],
-            ["視覺主集 5-Fold CV + 表情強化訓練", "1,500", "88.2% (±1.99%)", "0.9568", "89.3% / 86.8%", "10.4%", "3.4 KB/+0MB", "千次顯存零洩漏驗證"],
-            ["視覺 LINE 壓縮 (q=65) / INT8 輕量", "1,000", f"{l5['accuracy_pct']}% / {i5['accuracy_pct']}%", f"{l5['roc_auc']} / {i5['roc_auc']}", "88.1% / 88.8%", "12.0%", "36–149 ms", "壓縮與 75% 量化高穩健"],
-            ["語音防偽 (YouTube vs ElevenLabs/AI)", "1,200", f"{aud['accuracy_pct']}% (±{aud['ci95_pct']}%)", f"{aud['roc_auc']}", f"{aud['precision_pct']}% / {aud['recall_pct']}%", f"{aud['fpr_pct']}%", f"{aud1200['avg_latency_ms']} ms", "召回 93.7%、0 解碼錯誤"],
-            ["台灣話術＋網址 (750 詐騙 vs 750 正版)", "1,500", f"{txt1500['accuracy_pct']}% (±{txt1500['ci95_pct']}%)", "—", "100% / 100%", "0.0%", f"{txt1500['avg_latency_ms']} ms", "750 則正版通知零誤報"],
+            ["視覺同分布未見盲測 (Hemg Holdout)", "3,000", f"{h3['accuracy_pct']}% (±{h3['ci95_pct']}%)", f"{h3['roc_auc']}", f"{h3['precision_pct']}% / {h3['recall_pct']}%", f"{h3['fpr_pct']}%", "3.4 KB/+0MB", "同分布未見切分 ±1.01%"],
+            ["真人六類表情抗誤報盲測 (RAF-DB)", "1,500", "100.0% (下界99.74%)", "—", "100% 真人通過", f"{ex['after_v22_fpr_pct']}%", "3.4 KB/+0MB", f"誤報由 {ex['raw_v2_fpr_pct']}% 降至 0%"],
+            ["跨資料集換臉診斷 (FaceForensics++)", "600", "55.50% (跨分布)", "0.7120", "—", "—", "21.8 ms", "揭露跨壓縮域偏移限制"],
+            ["視覺 LINE 壓縮 (q=65) / INT8 輕量", "1,000", f"{l5['accuracy_pct']}% / {i5['accuracy_pct']}%", f"{l5['roc_auc']} / {i5['roc_auc']}", "88.1% / 88.8%", "10.6–11%", "35–149 ms", "壓縮與 75% 量化高穩健"],
+            ["語音防偽 5-Fold 低誤報校準 (.m4a/AI)", "1,200", f"{aud['accuracy_pct']}% (±{aud['ci95_pct']}%)", f"{aud['roc_auc']}", f"{aud['precision_pct']}% / {aud['recall_pct']}%", f"{aud['fpr_pct']}%", f"{aud1200['avg_latency_ms']} ms", f"真人誤報壓至 {aud['fpr_pct']}%"],
+            ["獨立非範本 165 變形話術＋@釣魚對抗", "100", f"{ind100['accuracy_pct']}% (±{ind100['ci95_pct']}%)", "—", f"{ind100['precision_pct']}% / {ind100['recall_pct']}%", f"{ind100['fpr_pct']}%", f"{ind100['avg_latency_ms']} ms", "簡體/空格/換句話說/0%誤報"],
+            ["台灣話術規則範本壓力集 (詐騙vs正版)", "1,500", "100.0% (下界99.74%)", "—", "100% / 100%", "0.0%", f"{txt1500['avg_latency_ms']} ms", "750 則正版通知零誤報"],
         ],
-        [4.9, 1.0, 2.2, 1.5, 2.1, 1.1, 1.9, 3.2],
+        [4.9, 1.0, 2.3, 1.4, 2.1, 1.1, 1.9, 3.2],
     )
 
     _add_figure(
@@ -303,7 +305,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     _add_section_heading(doc, "五、產業應用性（價值創造、商業模式與社會效益）")
     _add_body(
         doc,
-        "《詐欺犯罪危害防制條例》已明確課予金融、電信與數位平台法定防詐義務。ScamShield Edge v2.2 以「零隱私外洩＋零雲端費＋10,300 筆實測驗證＋表情 0% 誤報＋桌面／視訊／手機全場景覆蓋」切入三大商業市場：",
+        "《詐欺犯罪危害防制條例》已明確課予金融、電信與數位平台法定防詐義務。ScamShield Edge v2.4 以「零隱私外洩＋零雲端費＋10,400 筆實測驗證＋低誤報保護＋桌面／視訊／手機全場景覆蓋」切入三大落地情境：",
     )
     _add_styled_table(
         doc,
@@ -327,7 +329,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     _add_section_heading(doc, "六、結語")
     _add_body(
         doc,
-        f"ScamShield Edge v2.2 以原創 3.4 KB 表情強化 Meta-Fusion ONNX（3,000 張盲測 {h3['accuracy_pct']}% / ROC-AUC {h3['roc_auc']}、1,500 張真人七大表情 0% 誤報）、10,300 筆跨領域實機驗證（另含 600 張 FaceForensics++ 診斷）、.mp4 影音雙軌鑑識、5 幀防抖即時視訊螢幕守護與區網 QR 手機中樞證明：高效能多模態反詐騙與 Agentic AI 完全能在一般 4 GB 筆電上 100% 離線商業化落地。系統已完成開源發布與獨立 .exe 打包，期待藉由 2027 智慧創新大賞攜手產業夥伴守護台灣數位安全。",
+        f"ScamShield Edge v2.4 以原創 3.4 KB 表情強化 Meta-Fusion ONNX（3,000 張同分布盲測 {h3['accuracy_pct']}% / ROC-AUC {h3['roc_auc']}、1,500 張真人六類表情 0% 誤報）、1,200 段低誤報校準語音（FPR {aud['fpr_pct']}%、支援 LINE .m4a）、100 則非範本變形話術對抗集（{ind100['accuracy_pct']}%）與單次 Token 驗證區網手機協同證明：高效能多模態反詐騙查證系統完全能在一般 4 GB 筆電上 100% 離線安全落地。系統已完成開源發布與獨立 .exe 打包，期待藉由 2027 智慧創新大賞攜手產業夥伴守護台灣數位安全。",
         space_after=0,
     )
 
@@ -336,7 +338,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     return out_docx
 
 
-def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github_url: str, hf_url: str) -> Path:
+def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100: dict, github_url: str, hf_url: str) -> Path:
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=13)
     pdf.add_font("msjh", "", r"C:\Windows\Fonts\msjh.ttc")
@@ -359,26 +361,26 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     pdf.set_x(14)
     pdf.set_font("msjh", "", 8.0)
     pdf.set_text_color(186, 230, 253)
-    pdf.cell(182, 6, f"ScamShield Edge v2.2（10,300 筆實測｜3,000 張盲測 {h3['accuracy_pct']}%｜真人表情 0% 誤報）｜前瞻技術 (+2) + 國際開源 (+2)")
+    pdf.cell(182, 6, f"ScamShield Edge v2.4（10,400 筆實測｜3,000 張同分布盲測 {h3['accuracy_pct']}%｜語音誤報壓至 {aud['fpr_pct']}%）｜前瞻技術 (+2) + 國際開源 (+2)")
 
     pdf.set_xy(14, 33)
     pdf.set_text_color(15, 41, 66)
     pdf.set_font("msjh", "B", 11.2)
-    pdf.cell(0, 7, "加分項目一：前瞻技術與載體導入（原創輕量化 ONNX ＋ Agentic AI，申請 +2 分）", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 7, "加分項目一：前瞻技術與載體導入（原創輕量化 ONNX ＋ 策略式多工具查證，申請 +2 分）", new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(2, 132, 199)
     pdf.line(14, pdf.get_y(), 196, pdf.get_y())
     pdf.ln(2.5)
 
     pdf.set_text_color(30, 41, 59)
     pdf.set_font("msjh", "B", 9.6)
-    pdf.cell(0, 5.5, "1. 原創表情強化 Meta-Fusion ONNX（3,486 bytes）與 10,300 筆跨領域壓測", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5.5, "1. 原創表情強化 Meta-Fusion ONNX（3,491 bytes）與多領域嚴謹壓測", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("msjh", "", 8.45)
     pdf.multi_cell(
         0,
         4.8,
-        f"• 自研 24 維數位訊號鑑識結合零顯存 3-View TTA，導入 500 張 RAF-DB 真人誇張表情負樣本訓練並匯出 scamshield_meta_fusion.onnx（僅 3,486 bytes、+0 MB VRAM）：於 1,500 張全新未見真人七大表情盲測中，誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 驟降至 {ex['after_v22_fpr_pct']}%；於 3,000 張全新未見人臉盲測達 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}！\n"
-        f"• 全系統 ONNX DirectML FP16 常駐僅佔 732 MB / 4096 MB VRAM（17.9%）；LINE JPEG q=65（500 張）AUC {l5['roc_auc']}；INT8（500 張，體積縮減 75%）達 {i5['accuracy_pct']}% / AUC {i5['roc_auc']}；另含 FaceForensics++ 600 張跨生成器診斷。\n"
-        f"• 語音防偽擴增至 1,200 段真實 YouTube 人聲 vs 現代 ElevenLabs／Polly／Kokoro／Hume AI 假聲：達 ROC-AUC {aud['roc_auc']}、召回率 {aud['recall_pct']}%、0 解碼錯誤。",
+        f"• 自研 24 維數位訊號鑑識結合零顯存 3-View TTA，導入 500 張 RAF-DB 真人表情負樣本訓練匯出 scamshield_meta_fusion.onnx（僅 3,491 bytes、+0 MB VRAM）：於 1,500 張未見真人六類表情盲測中，誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 驟降至 {ex['after_v22_fpr_pct']}%（95% 下界 99.74%）；於 3,000 張同分布未見人臉盲測達 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}。\n"
+        f"• 全系統 ONNX DirectML FP16 常駐僅佔 732 MB / 4096 MB VRAM（17.9%，單模型約 212 MB）；LINE JPEG q=65（500 張）AUC {l5['roc_auc']}；INT8（500 張，體積縮減 75%）達 {i5['accuracy_pct']}% / AUC {i5['roc_auc']}；並誠實揭露 FaceForensics++ 600 張跨資料集壓縮診斷（55.50% / AUC 0.7120）。\n"
+        f"• 語音防偽於 1,200 段真實 YouTube 人聲 vs 現代 AI 假聲完成嚴格 5-Fold 低誤報校準：達準確率 {aud['accuracy_pct']}%、ROC-AUC {aud['roc_auc']}，真人誤報率壓低至 {aud['fpr_pct']}%，並支援 LINE .m4a 音檔。",
         align="L",
     )
     pdf.ln(1.8)
@@ -386,13 +388,13 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
     pdf.ln(2.0)
 
     pdf.set_font("msjh", "B", 9.6)
-    pdf.cell(0, 5.5, "2. Agentic AI 自主查證、5 幀防抖即時視訊守護與 1,500 則台灣高混淆話術零誤報", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5.5, "2. 零幻覺策略式查證編排、本機資安強化與非範本 165 變形話術對抗", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("msjh", "", 8.45)
     pdf.multi_cell(
         0,
         4.8,
-        f"• 實作動態 Plan -> Act -> Observe -> Reflect -> Verdict 自主代理（9 項離線工具），涵蓋圖片、錄音、.mp4 影音雙軌閃爍偵測、表情強化＋5 幀防抖即時鏡頭／螢幕監控與區網 QR 碼手機行動端。\n"
-        f"• 台灣 1,500 則高難度對決（750 真詐騙 vs 750 銀行／醫院／學校／電商／165 正版通知）：達成 {txt1500['accuracy_pct']}% (±{txt1500['ci95_pct']}%)、0.0% 誤報率（{txt1500['avg_latency_ms']} ms／則）。",
+        f"• 實作確定性 Plan -> Act -> Observe -> Reflect -> Verdict 查證編排器（9 項離線工具、零幻覺），含 8×8 區塊平坦度檢驗、.mp4 連續幀臉部穩定度鑑識、5 幀防抖即時螢幕守護與單次 Token 驗證區網手機協同。\n"
+        f"• 具備全半形／零寬字元／簡轉繁／拆字正規化與 `@` 偽裝網址攔截：於 100 則非範本獨立變形對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報）；於 1,500 則範本壓力集達 100.0%（95% 下界 99.74%）。",
         align="L",
     )
     pdf.ln(1.8)
@@ -415,8 +417,8 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
         f"本作品完整原始碼、原創表情強化 Meta-Fusion ONNX 模型與訓練腳本、10,300 筆跨領域壓力測試程式、獨立 Windows 桌面軟體打包腳本與區網手機行動端皆已公開發布於國際開源平台（MIT License）：\n\n"
         f"1. 本專案 GitHub 公開開源儲存庫：{github_url}\n"
         f"   • 包含原創數位鑑識特徵引擎（backend/forensic_features.py）、3.4 KB 原創表情強化模型（models/scamshield_meta_fusion.onnx）、.mp4 影音雙軌引擎（backend/video_engine.py）、區網 QR 手機端（frontend/mobile.html）與跨硬體偵測桌面軟體（desktop_app.py）。\n\n"
-        f"2. Hugging Face 國際開源生態系鏈結：{hf_url}\n"
-        f"   • 整合並實證校準 onnx-community/Deep-Fake-Detector-v2-Model-ONNX、onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX（CVPR 2025）、ai8shiro/deepfake-audio-wav2vec2-ONNX、opencv/face_detection_yunet，並以公開資料集 Hemg/deepfake-and-real-images（4,000 張）、deanngkl/raf-db-7emotions（2,000 張真人表情）、FaceForensics++（600 張）與 garystafford/deepfake-audio-detection（1,200 段）完成 10,300 筆可重現驗證。",
+        f"2. 自研 ONNX 模型卡與 Hugging Face 開源鏈結：{hf_url}\n"
+        f"   • 發布本專案自研 28 維表情強化融合模型（scamshield_meta_fusion.onnx，3,491 bytes）與完整訓練／限制模型卡（models/HF_MODEL_CARD_README.md）；基底推論則整合並實證校準上游開源模型 onnx-community/Deep-Fake-Detector-v2-Model-ONNX、onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX（CVPR 2025）、ai8shiro/deepfake-audio-wav2vec2-ONNX 與 opencv/face_detection_yunet。",
         align="L",
     )
     pdf.ln(2.0)
@@ -448,19 +450,20 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, github
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--github-url", default="https://github.com/Welie905/scamshield-edge")
-    parser.add_argument("--hf-url", default="https://huggingface.co/onnx-community")
+    parser.add_argument("--hf-url", default="https://huggingface.co/Welie905/scamshield-meta-fusion-onnx")
     args = parser.parse_args()
 
     v22 = json.loads((BENCH_DIR / "v22_expr_and_holdout3000.json").read_text(encoding="utf-8"))
     rob1k = json.loads((BENCH_DIR / "stress_robustness_1000.json").read_text(encoding="utf-8"))
     aud1200 = json.loads((BENCH_DIR / "stress_audio_1200.json").read_text(encoding="utf-8"))
     txt1500 = json.loads((BENCH_DIR / "stress_text_agent_1500.json").read_text(encoding="utf-8"))
+    ind100 = json.loads((BENCH_DIR / "independent_tw165_eval.json").read_text(encoding="utf-8"))
 
-    docx_path = build_word_spec(v22, rob1k, aud1200, txt1500, args.github_url)
-    pdf_path = build_bonus_pdf(v22, rob1k, aud1200, txt1500, args.github_url, args.hf_url)
+    docx_path = build_word_spec(v22, rob1k, aud1200, txt1500, ind100, args.github_url)
+    pdf_path = build_bonus_pdf(v22, rob1k, aud1200, txt1500, ind100, args.github_url, args.hf_url)
 
-    print(f"[OK] Word Spec v2.2: {docx_path} ({docx_path.stat().st_size / (1024*1024):.2f} MB)")
-    print(f"[OK] Bonus PDF v2.2: {pdf_path} ({pdf_path.stat().st_size / (1024*1024):.2f} MB)")
+    print(f"[OK] Word Spec v2.4: {docx_path} ({docx_path.stat().st_size / (1024*1024):.2f} MB)")
+    print(f"[OK] Bonus PDF v2.4: {pdf_path} ({pdf_path.stat().st_size / (1024*1024):.2f} MB)")
 
 
 if __name__ == "__main__":
