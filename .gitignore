@@ -7,6 +7,7 @@ models/**/*.onnx
 models/*.onnx
 !models/scamshield_meta_fusion.onnx
 models/*.bin
+models/text_semantic/tokenizer.json
 tests/samples/
 logs/
 build/

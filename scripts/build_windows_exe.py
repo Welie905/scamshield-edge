@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST_APP = ROOT / "dist" / "ScamShieldEdge"
 
 PROD_MODEL_FILES = [
+    "text_semantic/model_int8.onnx",
+    "text_semantic/tokenizer.json",
+    "text_semantic/head.json",
     "yunet/face_detection_yunet_2023mar.onnx",
     "deepfake_v2/config.json",
     "deepfake_v2/preprocessor_config.json",

@@ -25,6 +25,7 @@ hiddenimports = [
     "backend.paths",
     "backend.risk_scale",
     "backend.text_normalizer",
+    "backend.text_semantic",
     "backend.url_forensics",
     "backend.video_engine",
 ]
@@ -36,6 +37,7 @@ for pkg in (
     "_soundfile_data",
     "imageio_ffmpeg",
     "qrcode",
+    "tokenizers",
     "webview",
 ):
     tmp_ret = collect_all(pkg)

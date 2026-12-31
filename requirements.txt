@@ -1,6 +1,7 @@
 # ScamShield Edge v2.4 — Runtime Dependencies (Windows 10/11 DirectML GPU & CPU)
 # Note: Install `rapidocr-onnxruntime` BEFORE or WITH `onnxruntime-directml` using `uv pip install -r requirements.txt`
 # so Windows DirectML GPU execution provider (`DmlExecutionProvider`) remains active.
+tokenizers>=0.20.0,<1.0.0
 onnxruntime-directml>=1.19.0,<2.0.0
 numpy>=2.0.0,<3.0.0
 pillow>=10.4.0,<13.0.0

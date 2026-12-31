@@ -266,7 +266,7 @@ class ScamVerificationAgent:
         merged_text = "\n".join(combined_text_parts).strip()
         if merged_text:
             t0 = time.perf_counter()
-            text_res = self.ocr_engine.analyze_text_indicators(merged_text)
+            text_res = self.ocr_engine.analyze_text(merged_text)
             dt = (time.perf_counter() - t0) * 1000.0
             cats = [c["label_zh"] for c in text_res["matched_categories"]]
             record(
@@ -276,6 +276,8 @@ class ScamVerificationAgent:
                 f"話術風險 {text_res['text_risk_score_100']}/100，命中類別：{', '.join(cats) if cats else '無'}；抽出網址 {len(text_res['urls'])} 個、電話 {len(text_res['phone_numbers'])} 組、疑似帳號 {len(text_res['possible_bank_accounts'])} 組。",
                 dt,
             )
+            if text_res["semantic_suspicious"]:
+                evidence_bullets.append("整段話的意思和常見詐騙很像，請先用你自己查到的電話或官方管道確認，再決定要不要照做。")
             for c in text_res["matched_categories"]:
                 evidence_bullets.append(
                     f"命中【{c['label_zh']}】話術特徵：{', '.join(c['matched_keywords'][:4])}"

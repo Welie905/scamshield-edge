@@ -22,6 +22,7 @@ from rapidocr_onnxruntime import RapidOCR
 
 from backend.risk_scale import score_100_to_risk_level
 from backend.text_normalizer import normalize_scam_text, normalize_url_source_text
+from backend.text_semantic import TextSemanticEngine
 from backend.url_forensics import (
     HIGH_RISK_TLDS,
     OFFICIAL_WHITELIST_SUFFIXES,
@@ -242,6 +243,17 @@ INTENT_PAIR_RULES: list[tuple[str, str, str, int, re.Pattern, re.Pattern | None]
 ]
 
 
+# Score given when only the meaning model objects: MEDIUM, "check before you act".
+SEMANTIC_ONLY_SCORE = 40.0
+
+
+def _message_parts(text: str) -> list[str]:
+    """Check line by line so one scam line is not drowned out in a long chat; short texts are also read whole."""
+    lines = [ln.strip() for ln in text.splitlines() if len(ln.strip()) >= 8]
+    whole = text.strip()
+    return [whole, *lines] if whole and len(whole) <= 120 else lines
+
+
 @dataclass
 class OcrLine:
     text: str
@@ -252,8 +264,9 @@ class OcrLine:
 class OfflineOcrEngine:
     """100% offline PaddleOCR-v4 ONNX engine via RapidOCR (~15 MB) + Taiwan 165 scam parser."""
 
-    def __init__(self):
+    def __init__(self, semantic: TextSemanticEngine):
         self.ocr = RapidOCR()
+        self.semantic = semantic
 
     def extract_text(self, image: Image.Image, max_side: int = 1280) -> tuple[list[OcrLine], str, float]:
         t0 = time.perf_counter()
@@ -365,9 +378,22 @@ class OfflineOcrEngine:
             "possible_bank_accounts": accounts,
         }
 
+    def analyze_text(self, text: str) -> dict:
+        """Keyword rules first; the meaning model then lifts reworded scams to MEDIUM at most."""
+        result = self.analyze_text_indicators(text)
+        trusted = result["is_educational_advisory"] or (
+            bool(result["urls"]) and all(is_official_url(u) for u in result["urls"])
+        )
+        suspicious = not trusted and any(self.semantic.is_suspicious(part) for part in _message_parts(text))
+        result["semantic_suspicious"] = suspicious
+        if suspicious and result["text_risk_score_100"] < SEMANTIC_ONLY_SCORE:
+            result["text_risk_score_100"] = SEMANTIC_ONLY_SCORE
+            result["risk_level"] = score_100_to_risk_level(SEMANTIC_ONLY_SCORE)
+        return result
+
     def analyze_screenshot(self, image: Image.Image) -> dict:
         lines, full_text, ocr_ms = self.extract_text(image)
-        indicators = self.analyze_text_indicators(full_text)
+        indicators = self.analyze_text(full_text)
         return {
             "ocr_latency_ms": ocr_ms,
             "line_count": len(lines),

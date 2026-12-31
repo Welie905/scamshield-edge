@@ -37,7 +37,8 @@ from backend.gpu_monitor import get_hardware_snapshot
 from backend.hardware_profile import detect_hardware_profile, profile_to_dict
 from backend.lan_qr import build_qr_png_b64, get_lan_ip
 from backend.ocr_engine import OfflineOcrEngine
-from backend.paths import APP_DIR, BENCH_DIR, BUNDLE_DIR, FRONTEND_DIR
+from backend.text_semantic import TextSemanticEngine
+from backend.paths import APP_DIR, BENCH_DIR, BUNDLE_DIR, FRONTEND_DIR, MODELS_DIR
 from backend.risk_scale import score_100_to_risk_level
 from backend.video_engine import VideoForensicsEngine
 
@@ -237,7 +238,7 @@ audio_engine = AudioDeepfakeEngine(
     onnx_filename=hardware_profile.audio_variant,
     prefer_gpu=hardware_profile.prefer_gpu,
 )
-ocr_engine = OfflineOcrEngine()
+ocr_engine = OfflineOcrEngine(TextSemanticEngine(MODELS_DIR / "text_semantic"))
 video_engine = VideoForensicsEngine(vision_engine=vision_engine, audio_engine=audio_engine)
 verification_agent = ScamVerificationAgent(
     vision_engine=vision_engine,
@@ -545,7 +546,7 @@ async def analyze_audio(file: UploadFile = File(...)) -> dict:
 @app.post("/api/analyze/text")
 def analyze_text(payload: TextAnalyzeRequest) -> dict:
     return {
-        "scam_analysis": ocr_engine.analyze_text_indicators(payload.text[:MAX_TEXT_CHARS]),
+        "scam_analysis": ocr_engine.analyze_text(payload.text[:MAX_TEXT_CHARS]),
     }
 
 

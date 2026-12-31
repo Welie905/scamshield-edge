@@ -30,6 +30,8 @@ REQUIRED_MODELS: list[tuple[str, str, str, int, bool]] = [
     ("ai8shiro/deepfake-audio-wav2vec2-ONNX", "config.json", "audio_deepfake/config.json", 128, False),
     ("ai8shiro/deepfake-audio-wav2vec2-ONNX", "preprocessor_config.json", "audio_deepfake/preprocessor_config.json", 64, False),
     ("ai8shiro/deepfake-audio-wav2vec2-ONNX", "onnx/model_fp16.onnx", "audio_deepfake/model_fp16.onnx", 50_000_000, False),
+    ("Xenova/multilingual-e5-small", "onnx/model_int8.onnx", "text_semantic/model_int8.onnx", 100_000_000, False),
+    ("Xenova/multilingual-e5-small", "tokenizer.json", "text_semantic/tokenizer.json", 10_000_000, False),
 ]
 
 
