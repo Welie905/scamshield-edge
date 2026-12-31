@@ -42,11 +42,11 @@ ANTI_FRAUD_ADVISORY_RE = re.compile(
     r"(反詐騙宣導|防詐提醒|防詐小叮嚀|防詐宣導|反詐宣導|防詐講座|防詐系統|宣導.*不會要求|不聽不信不轉帳|"
     r"絕不會要求|絕對不會要求|不會以簡訊要求|不會以電話要求|不會要求.*(?:轉帳|匯款|提供|操作|交付)|"
     r"切勿輕信|切勿將驗證碼提供給他人|如有疑問請致電|如有疑慮請撥打165|若非本人操作請立即|若非本人消費請立即|"
-    r"謹防.*詐騙|防範.*詐騙|都是詐騙|常見的.*詐騙手法|反詐小常識|差點被假.*騙到|不要隨便把存摺)",
+    r"謹防.*詐騙|防範.*詐騙|都是詐騙|常見的.*詐騙手法|反詐小常識|差點被假.*騙到|不要隨便把存摺|(?:不要|請勿|切勿)(?:依照|聽從|聽信)陌生人)",
     re.IGNORECASE,
 )
 
-# 11 Structural Semantic Concept-Pair Rules: (rule_id, category_id, label_zh, weight, regex_A, regex_B_optional)
+# Structural Semantic Concept-Pair Rules: (rule_id, category_id, label_zh, weight, regex_A, regex_B_optional)
 INTENT_PAIR_RULES: list[tuple[str, str, str, int, re.Pattern, re.Pattern | None]] = [
     (
         "fake_stock_subscription",
@@ -166,6 +166,78 @@ INTENT_PAIR_RULES: list[tuple[str, str, str, int, re.Pattern, re.Pattern | None]
         64,
         re.compile(r"(開啟螢幕分享|LINE螢幕分享|共享螢幕|下載AnyDesk|安裝TeamViewer|遠端桌面協助)"),
         re.compile(r"(網銀|銀行|帳戶|驗證碼|客服|專員|金管會|清查|解除|認證)"),
+    ),
+    (
+        "new_number_money_request",
+        "urgency_and_secrecy",
+        "假親友／換號碼後開口借錢或代轉帳",
+        58,
+        re.compile(r"((?:手機|電話).{0,4}(?:摔壞|壞了|壞掉|掉了|不見|進水|送修)|(?:換|新)的?(?:手機|號碼|門號|電話|LINE)|門號換)"),
+        re.compile(r"((?:轉|匯|借|墊).{0,6}(?:\d[\d,]*|[一二兩三四五六七八九十百]+)[千萬元塊])"),
+    ),
+    (
+        "gift_card_code_request",
+        "urgency_and_secrecy",
+        "假主管／親友要求代買點數卡並回傳序號",
+        60,
+        re.compile(r"(遊戲點數|點數卡|禮物卡|MyCard|GASH|iTunes)"),
+        re.compile(r"((?:拍|傳|回傳|報|唸).{0,8}(?:序號|密碼)|(?:序號|密碼).{0,8}(?:拍給|傳給|傳過來|給我|回傳|報給|唸給))"),
+    ),
+    (
+        "fake_installment_error",
+        "atm_installment_fraud",
+        "假客服／謊稱分期或扣款設定錯誤要求操作 ATM 或網銀",
+        62,
+        re.compile(r"((?:錯誤|疏失|誤設).{0,16}(?:分期|扣款)|(?:分期|扣款).{0,8}(?:錯誤|誤設))"),
+        re.compile(r"(ATM|網銀|網路銀行|提款機)"),
+    ),
+    (
+        "romance_parcel_fee",
+        "urgency_and_secrecy",
+        "假交友／海外包裹卡關要求付費",
+        60,
+        re.compile(r"((?:寶貝|親愛的|軍醫|聯合國|敘利亞|戰地|無國界|(?:禮物|包裹).{0,2}給你).*(?:海關|清關|快遞|放行))"),
+        re.compile(r"((?:先|需要|幫我).{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金))"),
+    ),
+    (
+        "identity_theft_transfer_call",
+        "impersonation_authority",
+        "假冒公務機關／謊稱證件遭冒用並要求保密或轉接",
+        62,
+        re.compile(r"((?:健保卡|身分證|證件|個資|帳戶).{0,6}(?:盜用|冒用)|(?:盜用|冒用).{0,6}(?:健保卡|身分證|證件|個資|帳戶))"),
+        re.compile(r"(轉接|保密|配合調查|(?:不可以|不能|不要|不准).{0,2}告訴)"),
+    ),
+    (
+        "job_upfront_fee",
+        "fake_investment",
+        "假求職／兼職要求先繳費用",
+        58,
+        re.compile(r"((?:在家|居家|家庭|手機|兼職|打字|按讚|點讚).{0,15}(?:賺|日領|現領|日薪|佣金))"),
+        re.compile(r"(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金)|(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金).{0,4}先.{0,4}(?:繳|付|匯|轉|儲值|支付))"),
+    ),
+    (
+        "loan_upfront_fee",
+        "urgency_and_secrecy",
+        "假貸款／撥款前要求先付費用",
+        60,
+        re.compile(r"(貸款|信貸|紓困|週轉金|撥款)"),
+        re.compile(r"(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金))"),
+    ),
+    (
+        "rental_deposit_before_viewing",
+        "urgency_and_secrecy",
+        "假租屋／看房前要求先付訂金",
+        56,
+        re.compile(r"(看房|帶看|租屋|套房|房東)"),
+        re.compile(r"(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:訂金|定金|押金))"),
+    ),
+    (
+        "otp_forward_request",
+        "atm_installment_fraud",
+        "騙取簡訊驗證碼／盜用 LINE 或帳號",
+        62,
+        re.compile(r"((?:驗證碼|認證碼).{0,16}(?:傳給我|告訴我|給我|回傳|唸給|截圖給))"),
+        None,
     ),
 ]
 

@@ -146,6 +146,19 @@ window.ScamShieldOffline = (function () {
     },
   ];
 
+  // Same patterns as the last rules in backend/ocr_engine.py; tests/test_text_scam_coverage.py checks both.
+  const EXTRA_PAIRS = [
+    ["TW165-URG-03", /((?:手機|電話).{0,4}(?:摔壞|壞了|壞掉|掉了|不見|進水|送修)|(?:換|新)的?(?:手機|號碼|門號|電話|LINE)|門號換)/i, /((?:轉|匯|借|墊).{0,6}(?:\d[\d,]*|[一二兩三四五六七八九十百]+)[千萬元塊])/i],
+    ["TW165-URG-03", /(遊戲點數|點數卡|禮物卡|MyCard|GASH|iTunes)/i, /((?:拍|傳|回傳|報|唸).{0,8}(?:序號|密碼)|(?:序號|密碼).{0,8}(?:拍給|傳給|傳過來|給我|回傳|報給|唸給))/i],
+    ["TW165-ATM-04", /((?:錯誤|疏失|誤設).{0,16}(?:分期|扣款)|(?:分期|扣款).{0,8}(?:錯誤|誤設))/i, /(ATM|網銀|網路銀行|提款機)/i],
+    ["TW165-URG-03", /((?:寶貝|親愛的|軍醫|聯合國|敘利亞|戰地|無國界|(?:禮物|包裹).{0,2}給你).*(?:海關|清關|快遞|放行))/i, /((?:先|需要|幫我).{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金))/i],
+    ["TW165-GOV-02", /((?:健保卡|身分證|證件|個資|帳戶).{0,6}(?:盜用|冒用)|(?:盜用|冒用).{0,6}(?:健保卡|身分證|證件|個資|帳戶))/i, /(轉接|保密|配合調查|(?:不可以|不能|不要|不准).{0,2}告訴)/i],
+    ["TW165-URG-03", /((?:在家|居家|家庭|手機|兼職|打字|按讚|點讚).{0,15}(?:賺|日領|現領|日薪|佣金))/i, /(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金)|(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金).{0,4}先.{0,4}(?:繳|付|匯|轉|儲值|支付))/i],
+    ["TW165-URG-03", /(貸款|信貸|紓困|週轉金|撥款)/i, /(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:保證金|押金|訂金|定金|手續費|稅金|關稅|清關費|材料費|保險費|代辦費|開辦費|認證金))/i],
+    ["TW165-URG-03", /(看房|帶看|租屋|套房|房東)/i, /(先.{0,4}(?:繳|付|匯|轉|儲值|支付).{0,8}(?:訂金|定金|押金))/i],
+    ["TW165-ATM-04", /((?:驗證碼|認證碼).{0,16}(?:傳給我|告訴我|給我|回傳|唸給|截圖給))/i, null],
+  ];
+
   function levenshtein(a, b) {
     const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) dp[0][j] = j;
@@ -275,14 +288,15 @@ window.ScamShieldOffline = (function () {
     const urlInfo = inspectUrls(urls);
     const cleaned = normalizeScamText(rawTrimmed);
 
-    const isAdvisory = /(反詐騙宣導|防詐提醒|防詐小叮嚀|防詐宣導|反詐宣導|切勿輕信|絕不會要求|不會以簡訊要求|不會要求.*轉帳|請撥打165|反詐騙專線查證|不聽不信不轉帳)/i.test(cleaned);
+    const isAdvisory = /(反詐騙宣導|防詐提醒|防詐小叮嚀|防詐宣導|反詐宣導|切勿輕信|絕不會要求|不會以簡訊要求|不會要求.*轉帳|請撥打165|反詐騙專線查證|不聽不信不轉帳|(?:不要|請勿|切勿)(?:依照|聽從|聽信)陌生人)/i.test(cleaned);
     const hasBankAcct = /(?<!\d)\d{10,16}(?!\d)/.test(cleaned);
 
     let textScore = 0;
     let matchedPb = null;
 
     for (const rule of INTENT_PAIRS) {
-      if (rule.a.test(cleaned) && rule.b.test(cleaned)) {
+      const extraHit = EXTRA_PAIRS.some(([id, a, b]) => id === rule.id && a.test(cleaned) && (!b || b.test(cleaned)));
+      if (extraHit || (rule.a.test(cleaned) && rule.b.test(cleaned))) {
         if (rule.score > textScore) {
           textScore = rule.score;
           matchedPb = rule;
