@@ -1,0 +1,7 @@
+{
+  "measured": "2027-01-01, dist/ScamShieldEdge/ScamShieldEdge.exe after one text, face image and voice check each (video not included)",
+  "laptop": "RTX 3050 Laptop 4 GB, Ryzen 7 4800H, 16 GB RAM",
+  "note": "VRAM is the whole-card reading after minus before launch, so other programs are not counted.",
+  "gpu_mode": {"vram_before_mb": 230, "vram_after_mb": 814, "vram_app_mb": 584, "vram_total_mb": 4096, "ram_working_mb": 954, "ram_private_mb": 2471},
+  "cpu_mode": {"vram_app_mb": 16, "ram_working_mb": 2340, "ram_private_mb": 4112}
+}

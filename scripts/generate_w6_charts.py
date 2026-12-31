@@ -65,7 +65,7 @@ def make_chart_1_quantization(w2: dict) -> Path:
         ax.grid(axis="y", linestyle="--", alpha=0.35)
         ax.tick_params(axis="x", labelsize=8.5)
 
-    fig.suptitle("ScamShield Edge v2.2 — RTX 3050 4GB 離線輕量化實測對比（CommunityForensics ViT-Small）", fontsize=12.0, fontweight="bold", y=1.02)
+    fig.suptitle("ScamShield Edge — RTX 3050 4GB 離線輕量化實測對比（CommunityForensics ViT-Small）", fontsize=12.0, fontweight="bold", y=1.02)
     plt.tight_layout()
     out = OUT_DIR / "chart_1_quantization_tradeoff.png"
     fig.savefig(out, dpi=300, bbox_inches="tight")
@@ -73,88 +73,52 @@ def make_chart_1_quantization(w2: dict) -> Path:
     return out
 
 
-def make_chart_2_10k_and_expr(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict) -> Path:
+def _style(ax) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_axisbelow(True)
+
+
+def _label_bars(ax, bars, fontsize: float = 9.0) -> None:
+    for b in bars:
+        h = b.get_height()
+        ax.text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=fontsize, fontweight="bold")
+
+
+def make_chart_2_catch_and_false_alarm(v22: dict, aud1200: dict, exam: dict) -> Path:
     h3 = v22["holdout_3000_blind"]
     ex = v22["expressive_real_blind_1500"]
-    l5 = rob1k["line_jpeg_q65_500"]
-    i5 = rob1k["int8_500"]
     aud = aud1200["direct_metrics"]
+    scam, legit = exam["scam"], exam["legit"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.5), dpi=300)
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.5), dpi=300, gridspec_kw={"width_ratios": [1, 1.7]})
     fig.patch.set_facecolor(BG)
 
-    # Left: Expressive Real Face Hardening (Before vs After on 1,500 Unseen RAF-DB Expressive Real Faces)
-    em_keys = ["anger", "disgust", "happiness", "neutral", "sadness", "surprise"]
-    em_zh = ["生氣\n(354)", "厭惡\n(34)", "大笑\n(385)", "自然\n(400)", "悲傷\n(180)", "驚訝\n(147)"]
-    before_fpr = [ex["by_emotion"][k]["before_v20_fpr_pct"] for k in em_keys]
-    after_fpr = [ex["by_emotion"][k]["after_v22_fpr_pct"] for k in em_keys]
-    x0 = np.arange(len(em_keys))
-    w0 = 0.35
-    b_bef = axes[0].bar(x0 - w0 / 2, before_fpr, width=w0, label="強化前（未見真人表情誤報率 %）", color="#ef4444")
-    b_aft = axes[0].bar(x0 + w0 / 2, after_fpr, width=w0, label="v2.2 表情強化後誤報率 (% ↓越低越好)", color=TEAL)
-    for b in b_bef:
-        h = b.get_height()
-        axes[0].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.0f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
-    for b in b_aft:
-        h = b.get_height()
-        axes[0].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=TEAL)
+    stages = ["上游原始模型", "初版融合模型", "加入表情\n負樣本後"]
+    values = [ex["raw_v2_fpr_pct"], ex["before_v20_fpr_pct"], ex["after_v22_fpr_pct"]]
+    _label_bars(axes[0], axes[0].bar(stages, values, width=0.55, color=[SLATE, AMBER, TEAL]))
+    axes[0].set_ylim(0, 114)
+    axes[0].set_ylabel("真人被誤判為假臉的比例 (%)", color=MUTED)
+    axes[0].set_title("1,500 張真人表情照的誤報率（RAF-DB，越低越好）", fontsize=10.4, fontweight="bold", pad=10)
+    _style(axes[0])
 
-    axes[0].set_xticks(x0)
-    axes[0].set_xticklabels(em_zh, fontsize=8.2)
-    axes[0].set_ylim(0, 118)
-    axes[0].set_ylabel("誤報率 FPR (%) ↓", color=MUTED)
-    axes[0].set_title(
-        f"1,500 張全新真人七大表情抗誤報實測（RAF-DB 盲測）\n(原始模型誤報 {ex['raw_v2_fpr_pct']}% → v2.2 降至 {ex['after_v22_fpr_pct']}%)",
-        fontsize=10.2,
-        fontweight="bold",
-        pad=10,
-    )
-    axes[0].legend(loc="center right", fontsize=8.0, framealpha=0.95)
-    axes[0].spines["top"].set_visible(False)
-    axes[0].spines["right"].set_visible(False)
-    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
-
-    # Right: 10,300 Multi-Domain Stress Benchmark Overview
-    cats = [
-        "視覺盲測\n(3,000張)",
-        "真人表情通過\n(1,500張)",
-        "LINE壓縮/INT8\n(1,000張)",
-        "語音AUC\n(1,200段)",
-        "台灣話術網址\n(1,500則)",
-    ]
-    primary = [
-        h3["accuracy_pct"],
-        ex["after_v22_specificity_pct"],
-        i5["accuracy_pct"],
-        round(aud["roc_auc"] * 100.0, 1),
-        txt1500["accuracy_pct"],
-    ]
-    auc_bar = [
-        round(h3["roc_auc"] * 100.0, 1),
-        ex["after_v22_specificity_pct"],
-        round(l5["roc_auc"] * 100.0, 1),
-        aud["recall_pct"],
-        txt1500["f1_pct"],
-    ]
+    cats = ["假臉圖片\n（同資料集 3,000 張）", "AI 語音\n（1,200 段）", "詐騙訊息：只靠規則\n（302 則）", "詐騙訊息：加語意模型\n（302 則）"]
+    caught = [h3["recall_pct"], aud["recall_pct"]]
+    alarms = [h3["fpr_pct"], aud["fpr_pct"]]
+    for key in ("flagged_rules_only", "flagged_with_meaning_model"):
+        caught.append(scam[key] / scam["total"] * 100)
+        alarms.append(legit[key] / legit["total"] * 100)
     x = np.arange(len(cats))
-    w = 0.34
-    b1 = axes[1].bar(x - w / 2, primary, width=w, label="準確率 / 特異度 / AUC (%)", color=BLUE)
-    b2 = axes[1].bar(x + w / 2, auc_bar, width=w, label="ROC-AUC / 召回率 / F1 (%)", color=TEAL)
-    for idx_b, bars in enumerate((b1, b2)):
-        offset = -0.05 if idx_b == 0 else 0.05
-        for b in bars:
-            h = b.get_height()
-            axes[1].text(b.get_x() + b.get_width() / 2 + offset, h + 1.1, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold")
-
+    w = 0.36
+    _label_bars(axes[1], axes[1].bar(x - w / 2, caught, width=w, label="抓到率（越高越好）", color=BLUE))
+    _label_bars(axes[1], axes[1].bar(x + w / 2, alarms, width=w, label="誤報率（越低越好）", color=AMBER))
     axes[1].set_xticks(x)
-    axes[1].set_xticklabels(cats, fontsize=8.0)
-    axes[1].set_ylim(0, 114)
-    axes[1].set_ylabel("百分比 (%)", color=MUTED)
-    axes[1].set_title("10,300 筆跨領域實戰壓測總覽（附 95% 信賴區間）", fontsize=10.4, fontweight="bold", pad=10)
-    axes[1].legend(loc="lower right", fontsize=8.0, framealpha=0.95)
-    axes[1].spines["top"].set_visible(False)
-    axes[1].spines["right"].set_visible(False)
-    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].set_xticklabels(cats, fontsize=8.6)
+    axes[1].set_ylim(0, 122)
+    axes[1].set_title("各項偵測的抓到率與誤報率", fontsize=10.4, fontweight="bold", pad=10)
+    axes[1].legend(loc="upper right", ncol=2, fontsize=8.4, framealpha=0.95)
+    _style(axes[1])
 
     plt.tight_layout()
     out = OUT_DIR / "chart_2_confusion_and_metrics.png"
@@ -163,52 +127,37 @@ def make_chart_2_10k_and_expr(v22: dict, rob1k: dict, aud1200: dict, txt1500: di
     return out
 
 
-def make_chart_3_vram_and_ablation(w4: dict, v22: dict, aud1200: dict, txt1500: dict) -> Path:
+def make_chart_3_vram_and_exam(memory: dict, exam: dict) -> Path:
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.3), dpi=300)
     fig.patch.set_facecolor(BG)
 
-    used = w4["hardware"]["vram_used_mb"]
-    total = w4["hardware"]["vram_total_mb"]
-    free = max(0.0, total - used)
+    used = memory["gpu_mode"]["vram_app_mb"]
+    total = memory["gpu_mode"]["vram_total_mb"]
+    free = total - used
     axes[0].pie(
         [used, free],
-        labels=[f"ScamShield v2.2 全系統\n{used:.0f} MB ({used/total*100:.1f}%)", f"剩餘可用顯存\n{free:.0f} MB ({free/total*100:.1f}%)"],
+        labels=[f"ScamShield Edge\n{used:.0f} MB ({used/total*100:.1f}%)", f"其餘顯存\n{free:.0f} MB ({free/total*100:.1f}%)"],
         colors=[BLUE, "#e2e8f0"],
         startangle=140,
         wedgeprops={"width": 0.42, "edgecolor": "white", "linewidth": 2},
         textprops={"fontsize": 9.3, "fontweight": "bold"},
     )
-    axes[0].text(0, 0, "RTX 3050\n4 GB VRAM\n\n萬筆實測\n0.0 MB 洩漏", ha="center", va="center", fontsize=9.2, fontweight="bold", color=TEXT)
-    axes[0].set_title("三模態＋Meta-Fusion＋Agent 顯存極致輕量化", fontsize=10.8, fontweight="bold", pad=10)
+    axes[0].text(0, 0, "RTX 3050\n4 GB VRAM", ha="center", va="center", fontsize=9.6, fontweight="bold", color=TEXT)
+    axes[0].set_title("全系統顯示記憶體用量", fontsize=10.8, fontweight="bold", pad=10)
 
-    h3 = v22["holdout_3000_blind"]
-    ex = v22["expressive_real_blind_1500"]
-    mods = ["視覺盲測\n(3,000 張)", "真人表情通過率\n(1,500 張)", "語音防偽 AUC\n(1,200 段)", "台灣話術網址\n(1,500 則)"]
-    before = [10.0, round(100.0 - ex["raw_v2_fpr_pct"], 1), 49.0, 76.0]
-    after = [
-        h3["accuracy_pct"],
-        ex["after_v22_specificity_pct"],
-        round(aud1200["direct_metrics"]["roc_auc"] * 100.0, 1),
-        txt1500["accuracy_pct"],
-    ]
-    x = np.arange(len(mods))
-    w = 0.34
-    b1 = axes[1].bar(x - w / 2, before, width=w, label="上游預設模型／初版基線 (%)", color=SLATE)
-    b2 = axes[1].bar(x + w / 2, after, width=w, label="v2.2 表情強化＋自研 Meta-Fusion (%)", color=TEAL)
-    for bars in (b1, b2):
-        for b in bars:
-            h = b.get_height()
-            axes[1].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
-
-    axes[1].set_xticks(x)
-    axes[1].set_xticklabels(mods, fontsize=8.2)
+    # Types with at least 10 messages; smaller groups are too few to show as a percentage.
+    types = []
+    for name, ratio in exam["caught_by_type"].items():
+        hit, n = map(int, ratio.split("/"))
+        if n >= 10:
+            types.append((hit / n * 100, name, n))
+    types.sort(reverse=True)
+    bars = axes[1].bar([f"{name}\n({n} 則)" for _, name, n in types], [v for v, _, _ in types], width=0.6, color=TEAL)
+    _label_bars(axes[1], bars, 8.6)
     axes[1].set_ylim(0, 114)
-    axes[1].set_ylabel("實測指標 (%)", color=MUTED)
-    axes[1].set_title("萬筆實戰品管消融：校準與表情抗誤報強化前後對比", fontsize=10.5, fontweight="bold", pad=10)
-    axes[1].legend(loc="upper left", fontsize=8.0, framealpha=0.95)
-    axes[1].spines["top"].set_visible(False)
-    axes[1].spines["right"].set_visible(False)
-    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].set_ylabel("抓到率 (%)", color=MUTED)
+    axes[1].set_title("訓練前鎖定考題：各類詐騙訊息抓到率", fontsize=10.8, fontweight="bold", pad=10)
+    _style(axes[1])
 
     plt.tight_layout()
     out = OUT_DIR / "chart_3_vram_and_agent.png"
@@ -219,18 +168,17 @@ def make_chart_3_vram_and_ablation(w4: dict, v22: dict, aud1200: dict, txt1500: 
 
 def main() -> None:
     w2 = json.loads((BENCH_DIR / "w2_vision_benchmark.json").read_text(encoding="utf-8"))
-    w4 = json.loads((BENCH_DIR / "w4_agent_benchmark.json").read_text(encoding="utf-8"))
+    memory = json.loads((BENCH_DIR / "packaged_app_memory.json").read_text(encoding="utf-8"))
     v22 = json.loads((BENCH_DIR / "v22_expr_and_holdout3000.json").read_text(encoding="utf-8"))
-    rob1k = json.loads((BENCH_DIR / "stress_robustness_1000.json").read_text(encoding="utf-8"))
     aud1200 = json.loads((BENCH_DIR / "stress_audio_1200.json").read_text(encoding="utf-8"))
-    txt1500 = json.loads((BENCH_DIR / "stress_text_agent_1500.json").read_text(encoding="utf-8"))
+    exam = json.loads((BENCH_DIR / "text_exam_result.json").read_text(encoding="utf-8"))
 
-    p1 = make_chart_1_quantization(w2)
-    p2 = make_chart_2_10k_and_expr(v22, rob1k, aud1200, txt1500)
-    p3 = make_chart_3_vram_and_ablation(w4, v22, aud1200, txt1500)
-    print("Generated v2.2 10,300-sample championship charts:")
-    for p in (p1, p2, p3):
-        print(" ", p)
+    for path in (
+        make_chart_1_quantization(w2),
+        make_chart_2_catch_and_false_alarm(v22, aud1200, exam),
+        make_chart_3_vram_and_exam(memory, exam),
+    ):
+        print(path)
 
 
 if __name__ == "__main__":

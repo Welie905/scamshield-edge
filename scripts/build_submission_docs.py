@@ -131,6 +131,7 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]], 
         p = hdr_row.cells[idx].paragraphs[0]
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.keep_with_next = True  # never leave a header row alone at a page end
         r = p.add_run(h_text)
         _style_run(r, size_pt=7.9, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
 
@@ -249,12 +250,12 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
     _add_bullet(doc, "突破 1｜原創表情強化 28 維 Meta-Fusion ONNX（3,491 bytes，+0 MB 顯存）：", f"自研 24 維數位訊號鑑識（2D-FFT 方位角各向異性、多尺度 ELA、SRM 高通殘差、RGB CFA 相關性、JPEG 塊效應）結合零額外顯存 3-View TTA，導入 500 張 RAF-DB 真人表情負樣本重訓匯出 ONNX：於 1,500 張未見真人六類表情盲測中，將誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 壓低至 {ex['after_v22_fpr_pct']}%（特異度 100%，95% 下界 99.74%）；於 3,000 張同分布未見人臉盲測集達成 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}。")
     _add_bullet(doc, "突破 2｜抗社群壓縮（LINE q=65）、INT8 輕量化與跨資料集誠實診斷：", f"於 500 張模擬 LINE 傳圖壓縮（JPEG q=65）維持 ROC-AUC {l5['roc_auc']}；於 500 張 INT8（83.3 MB 體積縮減 75%）達 {i5['accuracy_pct']}% / ROC-AUC {i5['roc_auc']}；並誠實揭露 600 張跨資料集 FaceForensics++ 視訊壓縮診斷（55.50% / AUC 0.7120），實證單一視覺模型跨壓縮域限制與多模態融合必要性。")
     _add_bullet(doc, "突破 3｜1,200 段語音低誤報 5-Fold 校準與非範本 165 變形話術對抗：", f"語音端於 1,200 段真實 YouTube 人聲 vs ElevenLabs／Polly／Kokoro／Hume AI 假聲採嚴格 5-Fold 低誤報校準，達準確率 {aud['accuracy_pct']}% (±{aud['ci95_pct']}%)、ROC-AUC {aud['roc_auc']}，並將真人誤報率壓低至 {aud['fpr_pct']}%；話術與網域端具備全半形／零寬字元／簡轉繁／空格拆字正規化與 `@` 偽裝網址攔截，於 100 則非範本獨立對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報）；另以 CPU 語意模型辨識換句話說的詐騙，在 302 則訓練前鎖定的考題中，抓到率由 14.6% 提升至 70.8%（誤報 1.2%）。")
-    _add_bullet(doc, "突破 4｜DirectML 量化加速與全系統省顯存：", "FP16 體積減半、延遲由 CPU 233.1 ms 壓至 20.2 ms（11.6× 加速）；全三模態＋Meta-Fusion＋查證編排常駐 RTX 3050 僅佔 732 MB / 4096 MB（17.9%，單模型推論約 212 MB），連續壓測顯存零洩漏。")
+    _add_bullet(doc, "突破 4｜DirectML 量化加速與全系統省顯存：", "FP16 體積減半、延遲由 CPU 233.1 ms 壓至 20.2 ms（11.6× 加速）；全三模態＋Meta-Fusion＋查證編排常駐 RTX 3050 僅佔 584 MB / 4096 MB（14.3%，單模型推論約 212 MB），連續壓測顯存零洩漏。")
 
     _add_figure(
         doc,
         CHARTS_DIR / "chart_2_confusion_and_metrics.png",
-        f"圖 1：左—RAF-DB 1,500 張真人六類表情抗誤報實測（誤報率由 {ex['raw_v2_fpr_pct']}%→{ex['after_v22_fpr_pct']}%）；右—多領域壓測總覽。",
+        f"圖 1：左—1,500 張真人表情照的誤報率（{ex['raw_v2_fpr_pct']}%→{ex['after_v22_fpr_pct']}%）；右—各項偵測的抓到率與誤報率。",
         width_cm=16.5,
     )
 
@@ -288,7 +289,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
         [
             ["目標使用對象", "銀髮族家庭（手機掃 QR 連線電腦）、銀行臨櫃行員、中小企業財會／資安團隊", "長輩免裝 App、行員點兩下 .exe 即開、支援 Ctrl+V 貼圖"],
             ["硬體實測載體", "AMD 8C/16T CPU｜16 GB RAM｜NVIDIA RTX 3050 Laptop (4 GB VRAM)", "透過 Windows 登錄檔動態偵測全品牌 NVIDIA／AMD／Intel 顯卡"],
-            ["全系統資源佔用", "雙視覺＋3.4 KB Meta-Fusion＋語音＋OCR＋Agent 僅佔 732 MB / 4096 MB (17.9%)", "萬筆壓測顯存零洩漏，保留 > 3.3 GB 顯存不卡其他軟體"],
+            ["全系統資源佔用", "雙視覺＋3.4 KB Meta-Fusion＋語音＋OCR＋Agent 僅佔 584 MB / 4096 MB (14.3%)", "萬筆壓測顯存零洩漏，保留 > 3.3 GB 顯存不卡其他軟體"],
             ["跨設備安全降級", "Windows 10/11 原生桌面軟體 (.exe / WebView2) ＋ 區網手機 PWA 行動端", "免 Python/CUDA、背景零閃窗；無獨顯筆電自動降級純 CPU 模式"],
         ],
         [3.0, 7.9, 7.0],
@@ -297,7 +298,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
     _add_figure(
         doc,
         CHARTS_DIR / "chart_3_vram_and_agent.png",
-        "圖 3：左—RTX 3050 4GB 全系統常駐僅佔 732 MB（17.9%，萬筆零洩漏）；右—四大維度校準與表情強化前後對比。",
+        "圖 3：左—RTX 3050 4GB 全系統常駐僅佔 584 MB（14.3%）；右—各類詐騙訊息抓到率（求職與假親友仍待加強）。",
         width_cm=15.6,
     )
 
@@ -379,7 +380,7 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
         0,
         4.8,
         f"• 自研 24 維數位訊號鑑識結合零顯存 3-View TTA，導入 500 張 RAF-DB 真人表情負樣本訓練匯出 scamshield_meta_fusion.onnx（僅 3,491 bytes、+0 MB VRAM）：於 1,500 張未見真人六類表情盲測中，誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 驟降至 {ex['after_v22_fpr_pct']}%（95% 下界 99.74%）；於 3,000 張同分布未見人臉盲測達 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}。\n"
-        f"• 全系統 ONNX DirectML FP16 常駐僅佔 732 MB / 4096 MB VRAM（17.9%，單模型約 212 MB）；LINE JPEG q=65（500 張）AUC {l5['roc_auc']}；INT8（500 張，體積縮減 75%）達 {i5['accuracy_pct']}% / AUC {i5['roc_auc']}；並誠實揭露 FaceForensics++ 600 張跨資料集壓縮診斷（55.50% / AUC 0.7120）。\n"
+        f"• 全系統 ONNX DirectML FP16 常駐僅佔 584 MB / 4096 MB VRAM（14.3%，單模型約 212 MB）；LINE JPEG q=65（500 張）AUC {l5['roc_auc']}；INT8（500 張，體積縮減 75%）達 {i5['accuracy_pct']}% / AUC {i5['roc_auc']}；並誠實揭露 FaceForensics++ 600 張跨資料集壓縮診斷（55.50% / AUC 0.7120）。\n"
         f"• 語音防偽於 1,200 段真實 YouTube 人聲 vs 現代 AI 假聲完成嚴格 5-Fold 低誤報校準：達準確率 {aud['accuracy_pct']}%、ROC-AUC {aud['roc_auc']}，真人誤報率壓低至 {aud['fpr_pct']}%，並支援 LINE .m4a 音檔。",
         align="L",
     )

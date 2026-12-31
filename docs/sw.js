@@ -1,5 +1,5 @@
 /* ScamShield Edge GitHub Pages HTTPS Offline-First Service Worker (v2.3) */
-const CACHE_NAME = "scamshield-ghpages-v24";
+const CACHE_NAME = "scamshield-ghpages-v25";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

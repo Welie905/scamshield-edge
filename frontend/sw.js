@@ -1,5 +1,5 @@
 /* ScamShield Edge Offline-First Service Worker (v2.3) */
-const CACHE_NAME = "scamshield-pwa-v24";
+const CACHE_NAME = "scamshield-pwa-v25";
 const PRECACHE_URLS = [
   "/mobile",
   "/manifest.json",
