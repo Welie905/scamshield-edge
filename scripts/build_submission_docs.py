@@ -7,7 +7,7 @@ Backed by 10,400 Multi-Domain Verified Inferences & Honest In-Dist / Cross-Datas
 - Cross-Dataset Video Face-Swap Diagnostic (FaceForensics++ N=600): Acc 55.50%, ROC-AUC 0.7120
 - Modern AI Voice Anti-Spoofing 5-Fold OOF Low-FPR (N=1,200): Acc 84.42% (±2.05%), ROC-AUC 0.9000, FPR 9.17%
 - Independent Non-Template TW165 Adversarial & Paraphrase Suite (N=100): Acc 97.00% (±3.71%), FPR 0.00%
-- Taiwan Text & URL Rule Template Stress Test (N=1,500): 100.0% (95% lower bound 99.74%), FPR 0.00%
+- Locked realistic exam (N=302): catches 70.8% of scams vs 14.6% with rules only, FPR 1.2%
 """
 
 from __future__ import annotations
@@ -248,7 +248,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
     )
     _add_bullet(doc, "突破 1｜原創表情強化 28 維 Meta-Fusion ONNX（3,491 bytes，+0 MB 顯存）：", f"自研 24 維數位訊號鑑識（2D-FFT 方位角各向異性、多尺度 ELA、SRM 高通殘差、RGB CFA 相關性、JPEG 塊效應）結合零額外顯存 3-View TTA，導入 500 張 RAF-DB 真人表情負樣本重訓匯出 ONNX：於 1,500 張未見真人六類表情盲測中，將誤報率由原始模型 {ex['raw_v2_fpr_pct']}% 壓低至 {ex['after_v22_fpr_pct']}%（特異度 100%，95% 下界 99.74%）；於 3,000 張同分布未見人臉盲測集達成 {h3['accuracy_pct']}% (±{h3['ci95_pct']}%)、ROC-AUC {h3['roc_auc']}。")
     _add_bullet(doc, "突破 2｜抗社群壓縮（LINE q=65）、INT8 輕量化與跨資料集誠實診斷：", f"於 500 張模擬 LINE 傳圖壓縮（JPEG q=65）維持 ROC-AUC {l5['roc_auc']}；於 500 張 INT8（83.3 MB 體積縮減 75%）達 {i5['accuracy_pct']}% / ROC-AUC {i5['roc_auc']}；並誠實揭露 600 張跨資料集 FaceForensics++ 視訊壓縮診斷（55.50% / AUC 0.7120），實證單一視覺模型跨壓縮域限制與多模態融合必要性。")
-    _add_bullet(doc, "突破 3｜1,200 段語音低誤報 5-Fold 校準與非範本 165 變形話術對抗：", f"語音端於 1,200 段真實 YouTube 人聲 vs ElevenLabs／Polly／Kokoro／Hume AI 假聲採嚴格 5-Fold 低誤報校準，達準確率 {aud['accuracy_pct']}% (±{aud['ci95_pct']}%)、ROC-AUC {aud['roc_auc']}，並將真人誤報率壓低至 {aud['fpr_pct']}%；話術與網域端具備全半形／零寬字元／簡轉繁／空格拆字正規化與 `@` 偽裝網址攔截，於 100 則非範本獨立對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報），於 1,500 則範本壓力集達 100.0%（95% 下界 99.74%）。")
+    _add_bullet(doc, "突破 3｜1,200 段語音低誤報 5-Fold 校準與非範本 165 變形話術對抗：", f"語音端於 1,200 段真實 YouTube 人聲 vs ElevenLabs／Polly／Kokoro／Hume AI 假聲採嚴格 5-Fold 低誤報校準，達準確率 {aud['accuracy_pct']}% (±{aud['ci95_pct']}%)、ROC-AUC {aud['roc_auc']}，並將真人誤報率壓低至 {aud['fpr_pct']}%；話術與網域端具備全半形／零寬字元／簡轉繁／空格拆字正規化與 `@` 偽裝網址攔截，於 100 則非範本獨立對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報）；另以 CPU 語意模型辨識換句話說的詐騙，在 302 則訓練前鎖定的考題中，抓到率由 14.6% 提升至 70.8%（誤報 1.2%）。")
     _add_bullet(doc, "突破 4｜DirectML 量化加速與全系統省顯存：", "FP16 體積減半、延遲由 CPU 233.1 ms 壓至 20.2 ms（11.6× 加速）；全三模態＋Meta-Fusion＋查證編排常駐 RTX 3050 僅佔 732 MB / 4096 MB（17.9%，單模型推論約 212 MB），連續壓測顯存零洩漏。")
 
     _add_figure(
@@ -268,7 +268,7 @@ def build_word_spec(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
             ["視覺 LINE 壓縮 (q=65) / INT8 輕量", "1,000", f"{l5['accuracy_pct']}% / {i5['accuracy_pct']}%", f"{l5['roc_auc']} / {i5['roc_auc']}", "88.1% / 88.8%", "10.6–11%", "35–149 ms", "壓縮與 75% 量化高穩健"],
             ["語音防偽 5-Fold 低誤報校準 (.m4a/AI)", "1,200", f"{aud['accuracy_pct']}% (±{aud['ci95_pct']}%)", f"{aud['roc_auc']}", f"{aud['precision_pct']}% / {aud['recall_pct']}%", f"{aud['fpr_pct']}%", f"{aud1200['avg_latency_ms']} ms", f"真人誤報壓至 {aud['fpr_pct']}%"],
             ["獨立非範本 165 變形話術＋@釣魚對抗", "100", f"{ind100['accuracy_pct']}% (±{ind100['ci95_pct']}%)", "—", f"{ind100['precision_pct']}% / {ind100['recall_pct']}%", f"{ind100['fpr_pct']}%", f"{ind100['avg_latency_ms']} ms", "簡體/空格/換句話說/0%誤報"],
-            ["台灣話術規則範本壓力集 (詐騙vs正版)", "1,500", "100.0% (下界99.74%)", "—", "100% / 100%", "0.0%", f"{txt1500['avg_latency_ms']} ms", "750 則正版通知零誤報"],
+            ["真實手法考題 (訓練前鎖定，自行改寫)", "302", "86.1%", "—", "98.0% / 70.8%", "1.2%", "約 10 ms", "只靠規則僅抓到 14.6%"],
         ],
         [4.9, 1.0, 2.3, 1.4, 2.1, 1.1, 1.9, 3.2],
     )
@@ -394,7 +394,7 @@ def build_bonus_pdf(v22: dict, rob1k: dict, aud1200: dict, txt1500: dict, ind100
         0,
         4.8,
         f"• 實作確定性 Plan -> Act -> Observe -> Reflect -> Verdict 查證編排器（9 項離線工具、零幻覺），含 8×8 區塊平坦度檢驗、.mp4 連續幀臉部穩定度鑑識、5 幀防抖即時螢幕守護與單次 Token 驗證區網手機協同。\n"
-        f"• 具備全半形／零寬字元／簡轉繁／拆字正規化與 `@` 偽裝網址攔截：於 100 則非範本獨立變形對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報）；於 1,500 則範本壓力集達 100.0%（95% 下界 99.74%）。",
+        f"• 具備全半形／零寬字元／簡轉繁／拆字正規化與 `@` 偽裝網址攔截：於 100 則非範本獨立變形對抗集達 {ind100['accuracy_pct']}%（0.0% 誤報）；加入 CPU 語意模型後，302 則訓練前鎖定考題的抓到率由 14.6% 提升至 70.8%（誤報 1.2%）。",
         align="L",
     )
     pdf.ln(1.8)

@@ -57,10 +57,10 @@ def main() -> None:
     print("=== Copying lean offline ONNX models & benchmarks into dist/ScamShieldEdge/ ===")
     for rel in PROD_MODEL_FILES:
         src = ROOT / "models" / rel
-        if src.exists():
-            dst = DIST_APP / "models" / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
+        assert src.exists(), f"Missing model file, run scripts/download_models.py --ensure-all: {src}"
+        dst = DIST_APP / "models" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
 
     bench_dst = DIST_APP / "benchmarks"
     bench_dst.mkdir(parents=True, exist_ok=True)
